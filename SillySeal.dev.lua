@@ -1,0 +1,2072 @@
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
+local TeleportService = game:GetService("TeleportService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local HttpService = game:GetService("HttpService")
+local VirtualUser = game:GetService("VirtualUser")
+
+local Player = Players.LocalPlayer
+local playerGui = Player:WaitForChild("PlayerGui")
+
+local isScriptAlive = true
+local scriptConnections = {}
+
+local idledConn = Player.Idled:Connect(function()
+	VirtualUser:CaptureController()
+	VirtualUser:ClickButton2(Vector2.new(0, 0))
+end)
+table.insert(scriptConnections, idledConn)
+
+local PlayerModule = require(ReplicatedStorage.Scripts.Players.PlayerModule)
+PlayerModule.waitSaveLoaded(Player)
+local save = require(PlayerModule.getSave(Player))
+
+local PCosModule = require(ReplicatedStorage.Scripts.Players.PlayerModule.PCosModule)
+local TableHelper = require(ReplicatedStorage.Utility.TableHelper)
+local RodUpgradeModule = require(ReplicatedStorage.Scripts.Fishing.RodUpgradeModule)
+local SealModule = require(ReplicatedStorage.Scripts.Seals.SealModule)
+local FishModule = require(ReplicatedStorage.Scripts.Fishing.FishModule)
+local CheckoutModule = require(ReplicatedStorage.Scripts.Players.CheckoutModule)
+
+local originalGetAutoClickers = RodUpgradeModule.getAutoClickers
+RodUpgradeModule.getAutoClickers = function()
+	return {0.01, 0.02}
+end
+
+local originalGetReelMulti = RodUpgradeModule.getReelMulti
+RodUpgradeModule.getReelMulti = function()
+	return 2.85
+end
+
+local events = ReplicatedStorage:WaitForChild("Scripts"):WaitForChild("Fishing"):WaitForChild("Events")
+local minigameEvents = events:WaitForChild("Minigame")
+local cosmeticsEvents = ReplicatedStorage:WaitForChild("Scripts"):WaitForChild("Cosmetics"):WaitForChild("Events")
+local playerEvents = ReplicatedStorage:WaitForChild("Scripts"):WaitForChild("Players"):WaitForChild("Events")
+
+local RebirthRemote = events:WaitForChild("Rebirth")
+local UnlockCharmRemote = events:WaitForChild("UnlockCharmSlot")
+local BuyCosmeticRemote = cosmeticsEvents:WaitForChild("BuyCosmetic")
+local ApplyCosmeticRemote = cosmeticsEvents:WaitForChild("ApplyCosmetic")
+local SetUseCheeseRemote = events:WaitForChild("SetUseCheese")
+
+local batFolder = ReplicatedStorage:WaitForChild("Scripts"):WaitForChild("Hunting"):WaitForChild("HuntingBat")
+local releaseRemote = ReplicatedStorage:FindFirstChild("ReleaseOwnership", true)
+local claimRemote = ReplicatedStorage:FindFirstChild("ClaimFish", true)
+
+if CoreGui:FindFirstChild("MetaEpiphanyGUI") then
+	CoreGui.MetaEpiphanyGUI:Destroy()
+end
+
+local gui = Instance.new("ScreenGui", CoreGui)
+gui.Name = "MetaEpiphanyGUI"
+
+local MainFrame = Instance.new("Frame", gui)
+MainFrame.Size = UDim2.new(0, 280, 0, 450)
+MainFrame.Position = UDim2.new(0, 50, 0.2, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+MainFrame.BorderSizePixel = 2
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.ClipsDescendants = true
+
+local Title = Instance.new("TextLabel", MainFrame)
+Title.Size = UDim2.new(1, -75, 0, 40)
+Title.Text = "Meta Epiphany - Silly Seal"
+Title.TextColor3 = Color3.fromRGB(255, 215, 0)
+Title.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 15
+
+local MinBtn = Instance.new("TextButton", MainFrame)
+MinBtn.Size = UDim2.new(0, 35, 0, 40)
+MinBtn.Position = UDim2.new(1, -70, 0, 0)
+MinBtn.Text = "-"
+MinBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+MinBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+MinBtn.Font = Enum.Font.GothamBold
+MinBtn.TextSize = 20
+MinBtn.BorderSizePixel = 0
+
+local CloseBtn = Instance.new("TextButton", MainFrame)
+CloseBtn.Size = UDim2.new(0, 35, 0, 40)
+CloseBtn.Position = UDim2.new(1, -35, 0, 0)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 40, 40)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 16
+CloseBtn.BorderSizePixel = 0
+
+local TabBar = Instance.new("Frame", MainFrame)
+TabBar.Size = UDim2.new(1, 0, 0, 32)
+TabBar.Position = UDim2.new(0, 0, 0, 40)
+TabBar.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+TabBar.BorderSizePixel = 0
+
+local Tab1Btn = Instance.new("TextButton", TabBar)
+Tab1Btn.Size = UDim2.new(0.5, -2, 1, -4)
+Tab1Btn.Position = UDim2.new(0, 2, 0, 2)
+Tab1Btn.Text = "CÂU CÁ"
+Tab1Btn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+Tab1Btn.TextColor3 = Color3.fromRGB(255, 215, 0)
+Tab1Btn.Font = Enum.Font.GothamBold
+Tab1Btn.TextSize = 12
+Tab1Btn.BorderSizePixel = 0
+
+local Tab2Btn = Instance.new("TextButton", TabBar)
+Tab2Btn.Size = UDim2.new(0.5, -2, 1, -4)
+Tab2Btn.Position = UDim2.new(0.5, 0, 0, 2)
+Tab2Btn.Text = "TIỆN ÍCH"
+Tab2Btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+Tab2Btn.TextColor3 = Color3.fromRGB(180, 180, 180)
+Tab2Btn.Font = Enum.Font.GothamBold
+Tab2Btn.TextSize = 12
+Tab2Btn.BorderSizePixel = 0
+
+local Scroll1 = Instance.new("ScrollingFrame", MainFrame)
+Scroll1.Size = UDim2.new(1, 0, 1, -72)
+Scroll1.Position = UDim2.new(0, 0, 0, 72)
+Scroll1.BackgroundTransparency = 1
+Scroll1.CanvasSize = UDim2.new(0, 0, 1.3, 0)
+Scroll1.ScrollBarThickness = 6
+Scroll1.Visible = true
+
+local UIList1 = Instance.new("UIListLayout", Scroll1)
+UIList1.Padding = UDim.new(0, 8)
+UIList1.HorizontalAlignment = Enum.HorizontalAlignment.Center
+UIList1.SortOrder = Enum.SortOrder.LayoutOrder
+
+local Scroll2 = Instance.new("ScrollingFrame", MainFrame)
+Scroll2.Size = UDim2.new(1, 0, 1, -72)
+Scroll2.Position = UDim2.new(0, 0, 0, 72)
+Scroll2.BackgroundTransparency = 1
+Scroll2.CanvasSize = UDim2.new(0, 0, 5.0, 0)
+Scroll2.ScrollBarThickness = 6
+Scroll2.Visible = false
+
+local UIList2 = Instance.new("UIListLayout", Scroll2)
+UIList2.Padding = UDim.new(0, 6)
+UIList2.HorizontalAlignment = Enum.HorizontalAlignment.Center
+UIList2.SortOrder = Enum.SortOrder.LayoutOrder
+
+local currentActiveTab = 1
+local function SwitchTab(tabIndex)
+	currentActiveTab = tabIndex
+	if tabIndex == 1 then
+		Scroll1.Visible = true
+		Scroll2.Visible = false
+		Tab1Btn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+		Tab1Btn.TextColor3 = Color3.fromRGB(255, 215, 0)
+		Tab2Btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+		Tab2Btn.TextColor3 = Color3.fromRGB(180, 180, 180)
+	else
+		Scroll1.Visible = false
+		Scroll2.Visible = true
+		Tab2Btn.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+		Tab2Btn.TextColor3 = Color3.fromRGB(255, 215, 0)
+		Tab1Btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+		Tab1Btn.TextColor3 = Color3.fromRGB(180, 180, 180)
+	end
+end
+
+Tab1Btn.MouseButton1Click:Connect(function() SwitchTab(1) end)
+Tab2Btn.MouseButton1Click:Connect(function() SwitchTab(2) end)
+
+local isMinimized = false
+MinBtn.MouseButton1Click:Connect(function()
+	isMinimized = not isMinimized
+	if isMinimized then
+		MainFrame.Size = UDim2.new(0, 280, 0, 40)
+		MinBtn.Text = "+"
+		TabBar.Visible = false
+		Scroll1.Visible = false
+		Scroll2.Visible = false
+	else
+		MainFrame.Size = UDim2.new(0, 280, 0, 450)
+		MinBtn.Text = "-"
+		TabBar.Visible = true
+		SwitchTab(currentActiveTab)
+	end
+end)
+
+local function CreateHeader(text, parent)
+	local h = Instance.new("TextLabel", parent)
+	h.Size = UDim2.new(1, 0, 0, 25)
+	h.Text = text
+	h.TextColor3 = Color3.fromRGB(150, 150, 150)
+	h.BackgroundTransparency = 1
+	h.Font = Enum.Font.GothamBold
+	h.TextSize = 12
+	return h
+end
+
+CreateHeader("--- CÂU CÁ CHÍNH ---", Scroll1)
+
+local BtnAutoFish = Instance.new("TextButton", Scroll1)
+BtnAutoFish.Size = UDim2.new(0.9, 0, 0, 38)
+BtnAutoFish.Text = "AUTO FISH: OFF"
+BtnAutoFish.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+BtnAutoFish.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnAutoFish.Font = Enum.Font.GothamBold
+BtnAutoFish.TextSize = 13
+
+local BtnCheckFish = Instance.new("TextButton", Scroll1)
+BtnCheckFish.Size = UDim2.new(0.9, 0, 0, 38)
+BtnCheckFish.Text = "CHECK CA THIEU (F9 CONSOLE)"
+BtnCheckFish.BackgroundColor3 = Color3.fromRGB(130, 0, 200)
+BtnCheckFish.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnCheckFish.Font = Enum.Font.GothamBold
+BtnCheckFish.TextSize = 12
+
+local BtnBonus = Instance.new("TextButton", Scroll1)
+BtnBonus.Size = UDim2.new(0.9, 0, 0, 38)
+BtnBonus.Text = "DISABLE BONUS GAME: OFF"
+BtnBonus.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+BtnBonus.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnBonus.Font = Enum.Font.GothamBold
+BtnBonus.TextSize = 13
+
+local AutoTpBtn = Instance.new("TextButton", Scroll1)
+AutoTpBtn.Size = UDim2.new(0.9, 0, 0, 38)
+AutoTpBtn.Text = "AUTO TP: OFF"
+AutoTpBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+AutoTpBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+AutoTpBtn.Font = Enum.Font.GothamBold
+AutoTpBtn.TextSize = 13
+
+local LblMainStatus = Instance.new("TextLabel", Scroll1)
+LblMainStatus.Size = UDim2.new(0.9, 0, 0, 25)
+LblMainStatus.BackgroundTransparency = 1
+LblMainStatus.TextColor3 = Color3.fromRGB(255, 215, 0)
+LblMainStatus.Font = Enum.Font.GothamBold
+LblMainStatus.TextSize = 12
+LblMainStatus.Text = "Trang thai: Khoi tao..."
+
+CreateHeader("--- REBIRTH & AUTO SETUP ---", Scroll2)
+
+local BtnRebirth = Instance.new("TextButton", Scroll2)
+BtnRebirth.Size = UDim2.new(0.9, 0, 0, 35)
+BtnRebirth.Text = "EXECUTE REBIRTH"
+BtnRebirth.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
+BtnRebirth.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnRebirth.Font = Enum.Font.GothamBold
+BtnRebirth.TextSize = 13
+
+local LblRebirthStatus = Instance.new("TextLabel", Scroll2)
+LblRebirthStatus.Size = UDim2.new(0.9, 0, 0, 25)
+LblRebirthStatus.Text = "Trang thai: Cho lenh"
+LblRebirthStatus.TextColor3 = Color3.fromRGB(200, 200, 200)
+LblRebirthStatus.BackgroundTransparency = 1
+LblRebirthStatus.Font = Enum.Font.Gotham
+LblRebirthStatus.TextSize = 11
+
+local BtnAutoR7 = Instance.new("TextButton", Scroll2)
+BtnAutoR7.Size = UDim2.new(0.9, 0, 0, 32)
+BtnAutoR7.Text = "AUTO MUA RED TIER (5K PS): ON"
+BtnAutoR7.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+BtnAutoR7.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnAutoR7.Font = Enum.Font.GothamBold
+BtnAutoR7.TextSize = 12
+
+local BtnAutoRebirth = Instance.new("TextButton", Scroll2)
+BtnAutoRebirth.Size = UDim2.new(0.9, 0, 0, 32)
+BtnAutoRebirth.Text = "AUTO REBIRTH (+20K PSCALES): ON"
+BtnAutoRebirth.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+BtnAutoRebirth.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnAutoRebirth.Font = Enum.Font.GothamBold
+BtnAutoRebirth.TextSize = 12
+
+local ScriptStates = {
+	AutoFish = false,
+	BonusGameDisabled = false,
+	AutoTPRunning = false,
+	AutoSellTP = false,
+	LiteGraphics = false,
+	AutoForage = false,
+	AutoCheese = false,
+	AutoBuyR7 = true,
+	AutoRebirth20k = true,
+	MeleeFarming = false
+}
+
+BtnAutoR7.MouseButton1Click:Connect(function()
+	ScriptStates.AutoBuyR7 = not ScriptStates.AutoBuyR7
+	BtnAutoR7.Text = ScriptStates.AutoBuyR7 and "AUTO MUA RED TIER (5K PS): ON" or "AUTO MUA RED TIER (5K PS): OFF"
+	BtnAutoR7.BackgroundColor3 = ScriptStates.AutoBuyR7 and Color3.fromRGB(50, 200, 50) or Color3.fromRGB(200, 50, 50)
+end)
+
+BtnAutoRebirth.MouseButton1Click:Connect(function()
+	ScriptStates.AutoRebirth20k = not ScriptStates.AutoRebirth20k
+	BtnAutoRebirth.Text = ScriptStates.AutoRebirth20k and "AUTO REBIRTH (+20K PSCALES): ON" or "AUTO REBIRTH (+20K PSCALES): OFF"
+	BtnAutoRebirth.BackgroundColor3 = ScriptStates.AutoRebirth20k and Color3.fromRGB(50, 200, 50) or Color3.fromRGB(200, 50, 50)
+end)
+
+local function ServerHop()
+	local placeId = game.PlaceId
+	local serversApi = "https://games.roblox.com/v1/games/" .. placeId .. "/servers/Public?sortOrder=Desc&limit=100"
+	local success, result = pcall(function()
+		return HttpService:JSONDecode(game:HttpGet(serversApi))
+	end)
+	if success and result and result.data then
+		for _, server in ipairs(result.data) do
+			if server.playing < server.maxPlayers and server.id ~= game.JobId then
+				TeleportService:TeleportToPlaceInstance(placeId, server.id, Player)
+				return
+			end
+		end
+	end
+	TeleportService:Teleport(placeId, Player)
+end
+
+local function getPScalesAmt()
+	local amt = 0
+	pcall(function()
+		amt = PlayerModule.getPScalesVal(Player).Value
+	end)
+	if amt and amt > 0 then return amt end
+
+	pcall(function()
+		if CheckoutModule and CheckoutModule.getCurrencyAmt then
+			amt = CheckoutModule.getCurrencyAmt(Player, "PScales")
+		end
+	end)
+	return amt or 0
+end
+
+local function isUnlocked(itemName)
+	local unlocked = false
+	pcall(function()
+		unlocked = save.isCosmeticUnlocked(itemName)
+	end)
+	return unlocked
+end
+
+local RedTierItems = {
+	{ Category = "Rod", Name = "Crane Arm Rod", Prereq = "Composite Rod", Cost = 5000 },
+	{ Category = "Reel", Name = "Nuclear Reel", Prereq = "Electric Reel", Cost = 5000 },
+	{ Category = "Lure", Name = "Red Lure", Prereq = "Orange Lure", Cost = 5000 },
+	{ Category = "Bait", Name = "Mouthwatering Bait", Prereq = "Scrumptious Bait", Cost = 5000 }
+}
+
+local function CheckAndEquipRedTier()
+	local currentPS = getPScalesAmt()
+	for _, item in ipairs(RedTierItems) do
+		if not isUnlocked(item.Name) then
+			if not isUnlocked(item.Prereq) then
+				pcall(function()
+					BuyCosmeticRemote:FireServer(item.Prereq)
+				end)
+				task.wait(0.2)
+			end
+
+			if currentPS >= item.Cost then
+				pcall(function()
+					BuyCosmeticRemote:FireServer(item.Name)
+				end)
+				task.wait(0.3)
+				currentPS = getPScalesAmt()
+			end
+		end
+
+		if isUnlocked(item.Name) then
+			pcall(function()
+				ApplyCosmeticRemote:FireServer(item.Name, item.Category)
+			end)
+			task.wait(0.2)
+		end
+	end
+end
+
+local upgradeChain = {
+	{
+		Category = "Bait",
+		Items = {"Appetizing Bait", "Flavorful Bait", "Tasty Bait", "Scrumptious Bait"},
+		Equip = "Scrumptious Bait"
+	},
+	{
+		Category = "Rod",
+		Items = {"Cedar Rod", "Greenheart Rod", "Bamboo Rod", "Composite Rod"},
+		Equip = "Composite Rod"
+	},
+	{
+		Category = "Reel",
+		Items = {"Standard Reel", "Agile Reel", "Advanced Reel", "Electric Reel"},
+		Equip = "Electric Reel"
+	},
+	{
+		Category = "Lure",
+		Items = {"Green Lure", "Blue Lure", "Magenta Lure", "Orange Lure"},
+		Equip = "Orange Lure"
+	}
+}
+
+local isRebirthing = false
+local function RunRebirthSequence()
+	if isRebirthing then return end
+	isRebirthing = true
+	if LblRebirthStatus then LblRebirthStatus.Text = "Dang gui lenh Rebirth..." end
+
+	RebirthRemote:FireServer()
+	task.wait(2.5)
+
+	for _, group in ipairs(upgradeChain) do
+		for _, itemName in ipairs(group.Items) do
+			if LblRebirthStatus then LblRebirthStatus.Text = "Mua: " .. itemName end
+			BuyCosmeticRemote:FireServer(itemName)
+			task.wait(0.2)
+		end
+		if LblRebirthStatus then LblRebirthStatus.Text = "Trang bi: " .. group.Equip end
+		ApplyCosmeticRemote:FireServer(group.Equip, group.Category)
+		task.wait(0.2)
+	end
+
+	if LblRebirthStatus then LblRebirthStatus.Text = "Mo khoa Charm2..." end
+	UnlockCharmRemote:FireServer("Charm2")
+	task.wait(0.3)
+
+	if LblRebirthStatus then LblRebirthStatus.Text = "Trang bi Brimstone..." end
+	ApplyCosmeticRemote:FireServer("Brimstone Butterfly", "Charm2")
+	task.wait(0.3)
+
+	CheckAndEquipRedTier()
+
+	if LblRebirthStatus then LblRebirthStatus.Text = "Hoan tat Rebirth & Setup!" end
+	isRebirthing = false
+end
+
+BtnRebirth.MouseButton1Click:Connect(function()
+	local canDo = false
+	pcall(function()
+		canDo = RodUpgradeModule.canRebirth(Player)
+	end)
+	if not canDo then
+		LblRebirthStatus.Text = "Chua du dieu kien Rebirth!"
+		return
+	end
+	RunRebirthSequence()
+end)
+
+CreateHeader("--- FORAGE & CHEESE ---", Scroll2)
+
+local BtnAutoForage = Instance.new("TextButton", Scroll2)
+BtnAutoForage.Size = UDim2.new(0.9, 0, 0, 35)
+BtnAutoForage.Text = "AUTO FORAGE (MAP): OFF"
+BtnAutoForage.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+BtnAutoForage.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnAutoForage.Font = Enum.Font.GothamBold
+BtnAutoForage.TextSize = 13
+
+local BtnAutoCheese = Instance.new("TextButton", Scroll2)
+BtnAutoCheese.Size = UDim2.new(0.9, 0, 0, 35)
+BtnAutoCheese.Text = "AUTO USE CHEESE: OFF"
+BtnAutoCheese.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+BtnAutoCheese.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnAutoCheese.Font = Enum.Font.GothamBold
+BtnAutoCheese.TextSize = 13
+
+CreateHeader("--- MOVEMENT ---", Scroll2)
+
+local InputSpeed = Instance.new("TextBox", Scroll2)
+InputSpeed.Size = UDim2.new(0.9, 0, 0, 30)
+InputSpeed.PlaceholderText = "Nhap WalkSpeed (Mac dinh: 16)"
+InputSpeed.Text = ""
+InputSpeed.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+InputSpeed.TextColor3 = Color3.fromRGB(255, 255, 255)
+InputSpeed.Font = Enum.Font.Gotham
+InputSpeed.TextSize = 12
+
+local BtnSpeed = Instance.new("TextButton", Scroll2)
+BtnSpeed.Size = UDim2.new(0.9, 0, 0, 30)
+BtnSpeed.Text = "SET SPEED"
+BtnSpeed.BackgroundColor3 = Color3.fromRGB(0, 120, 215)
+BtnSpeed.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnSpeed.Font = Enum.Font.GothamBold
+BtnSpeed.TextSize = 12
+
+BtnSpeed.MouseButton1Click:Connect(function()
+	local val = tonumber(InputSpeed.Text)
+	if val and Player.Character and Player.Character:FindFirstChild("Humanoid") then
+		Player.Character.Humanoid.WalkSpeed = val
+	end
+end)
+
+CreateHeader("--- GRAPHICS ---", Scroll2)
+
+local BtnLite = Instance.new("TextButton", Scroll2)
+BtnLite.Size = UDim2.new(0.9, 0, 0, 35)
+BtnLite.Text = "LITE GRAPHIC: ON"
+BtnLite.BackgroundColor3 = Color3.fromRGB(50, 150, 50)
+BtnLite.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnLite.Font = Enum.Font.GothamBold
+BtnLite.TextSize = 13
+
+CreateHeader("--- AUTO SELL ---", Scroll2)
+
+local BtnSellNow = Instance.new("TextButton", Scroll2)
+BtnSellNow.Size = UDim2.new(0.9, 0, 0, 35)
+BtnSellNow.Text = "SELL NOW"
+BtnSellNow.BackgroundColor3 = Color3.fromRGB(255, 140, 0)
+BtnSellNow.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnSellNow.Font = Enum.Font.GothamBold
+BtnSellNow.TextSize = 13
+
+local BtnAutoSellTp = Instance.new("TextButton", Scroll2)
+BtnAutoSellTp.Size = UDim2.new(0.9, 0, 0, 35)
+BtnAutoSellTp.Text = "AUTOSELL TELEPORT: OFF"
+BtnAutoSellTp.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+BtnAutoSellTp.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnAutoSellTp.Font = Enum.Font.GothamBold
+BtnAutoSellTp.TextSize = 13
+
+CreateHeader("--- TELEPORT ---", Scroll2)
+
+local Locations = {
+	{
+		Name = "Lava Pool",
+		Pos = CFrame.new(236.726547, 171.225754, -825.941528),
+		Bob = CFrame.new(247.33548, 140.030014, -846.103577, 1, 0, 0, 0, -4.37113883e-08, -1, 0, 1, -4.37113883e-08)
+	},
+	{
+		Name = "Volcano Cove",
+		Pos = CFrame.new(352.604065, 166.649277, -822.487183),
+		Bob = CFrame.new(360.171967, 132.25, -830.592896, 1, 0, 0, 0, -4.37113883e-08, -1, 0, 1, -4.37113883e-08)
+	},
+	{
+		Name = "Tropical Island",
+		Pos = CFrame.new(-220.327393, 136.350601, -260.113434),
+		Bob = CFrame.new(-206.649673, 132.25, -267.904602, 1, 0, 0, 0, -4.37113883e-08, -1, 0, 1, -4.37113883e-08)
+	},
+	{
+		Name = "Lake",
+		Pos = CFrame.new(504.334045, 148.149704, 91.4568863),
+		Bob = CFrame.new(498.747375, 132.25, 89.1890793, 1, 0, 0, 0, -4.37113883e-08, -1, 0, 1, -4.37113883e-08)
+	},
+	{
+		Name = "LabWater",
+		Pos = CFrame.new(-5178.6333, -121.590843, -881.332031),
+		Bob = CFrame.new(-5179.93213, -146.453674, -867.535828, 1, 0, 0, 0, -4.37113883e-08, -1, 0, 1, -4.37113883e-08)
+	},
+	{
+		Name = "IceBerg",
+		Pos = CFrame.new(54.9, 138.9, 254.2),
+		Bob = CFrame.new(72.6494904, 132.25, 258.568665, 1, 0, 0, 0, -4.37113883e-08, -1, 0, 1, -4.37113883e-08)
+	},
+	{
+		Name = "Cave",
+		Pos = CFrame.new(281.3, 138.8, 534.9),
+		Bob = CFrame.new(287.86557, 132.25, 524.565796, 1, 0, 0, 0, -4.37113883e-08, -1, 0, 1, -4.37113883e-08)
+	},
+	{
+		Name = "Lab Cauldron",
+		Pos = CFrame.new(-4898.72168, -142.717468, -693.848755),
+		Bob = CFrame.new(-4889.61768, -165.678055, -693.234314, 1, 0, 0, 0, -4.37113883e-08, -1, 0, 1, -4.37113883e-08)
+	}
+}
+
+-- ==================== BẢNG DỮ LIỆU CÁ & BÃI XUẤT HIỆN TOÀN DIỆN ====================
+local FishPoolMap = {
+	-- Độ hiếm 7
+	["Guardian"] = {"Minigame (Dive)"},
+	["Ranchu"] = {"Lake", "Lab Cauldron"},
+	["Blue Crab"] = {"Cave", "IceBerg"},
+	["Killer Whale"] = {"IceBerg", "Volcano Cove"},
+	["Humpback Whale"] = {"IceBerg"},
+	["Megalodon"] = {"Tropical Island"},
+	["Giant Squid"] = {"LabWater", "IceBerg", "Tropical Island"},
+
+	-- Độ hiếm 6
+	["Axolotl"] = {"Lake", "Cave", "LabWater", "Volcano Cove"},
+	["Goblin Shark"] = {"Minigame (Dive)"},
+	["Barreleye Fish"] = {"Lab Cauldron"},
+	["Panda Jinyu"] = {"Lake", "LabWater"},
+	["Porcupinefish"] = {"Cave"},
+	["SmartSquid"] = {"Lake", "Cave", "IceBerg"},
+	["King Crab"] = {"IceBerg", "Lake"},
+	["Pufferfish"] = {"Cave", "Volcano Cove", "Lab Cauldron", "Tropical Island", "LabWater"},
+	["Pink Dolphin"] = {"Volcano Cove"},
+	["Halibut"] = {"Volcano Cove", "Lab Cauldron"},
+	["Dolphin"] = {"Tropical Island"},
+	["Ancient Fish"] = {"Lava Pool"},
+	["Sturgeon"] = {"Lake"},
+	["Jumbo Catfish"] = {"Lake"},
+	["Narwhal"] = {"IceBerg"},
+	["Great White"] = {"IceBerg"},
+	["Blood Red Cichlid"] = {"IceBerg", "Tropical Island", "Volcano Cove"},
+	["Basking Shark"] = {"LabWater"},
+	["Sunfish"] = {"Tropical Island"},
+	["Manta Ray"] = {"IceBerg", "Tropical Island"},
+
+	-- Độ hiếm 5
+	["Sea Bunny"] = {"IceBerg", "Tropical Island", "Volcano Cove"},
+	["Golden Jinyu"] = {"Lake", "LabWater"},
+	["Lava Eel"] = {"Lava Pool"},
+	["Abyssal Angler"] = {"Minigame (Dive)"},
+	["Torpedo"] = {"Cave", "Volcano Cove"},
+	["Anglerfish"] = {"Cave", "Lava Pool", "LabWater", "IceBerg"},
+	["Mahi Mahi"] = {"Tropical Island", "Volcano Cove"},
+	["Stingray"] = {"Lake", "Lab Cauldron"},
+	["Bumphead"] = {"Volcano Cove"},
+	["Alligator Gar"] = {"Lake"},
+	["Swordfish"] = {"IceBerg", "Tropical Island"},
+	["Bluefin Tuna"] = {"IceBerg"},
+	["Mako Shark"] = {"Tropical Island"},
+	["Sea Turtle"] = {"LabWater", "Lab Cauldron", "IceBerg"},
+	["Sawfish"] = {"LabWater"},
+
+	-- Độ hiếm 4
+	["Piranha"] = {"Cave", "LabWater"},
+	["Boxfish"] = {"LabWater", "Lab Cauldron", "Tropical Island", "Volcano Cove"},
+	["Rabbitfish"] = {"Lake", "Cave", "Tropical Island", "Volcano Cove"},
+	["Cuttlefish"] = {"LabWater"},
+	["Squid"] = {"IceBerg", "Tropical Island"},
+	["Scorpionfish"] = {"Lava Pool"},
+	["Sockeye"] = {"Lake", "Volcano Cove"},
+	["Ghostfish"] = {"Lab Cauldron"},
+	["Barracuda"] = {"IceBerg"},
+	["Pincushion"] = {"Minigame (Dive)"},
+	["Wolffish"] = {"Cave"},
+	["Moray Eel"] = {"Lab Cauldron"},
+	["Catfish"] = {"Lake", "Volcano Cove", "Cave"},
+	["Spearfish"] = {"IceBerg", "Tropical Island"},
+	["Amberjack"] = {"IceBerg"},
+	["Cod"] = {"IceBerg", "Lake"},
+	["Mariana Snailfish"] = {"Minigame (Dive)"},
+	["Moonfish"] = {"Tropical Island"},
+	["Forgotten Tome"] = {"IceBerg", "Tropical Island", "Volcano Cove"},
+
+	-- Độ hiếm 3
+	["Clownfish"] = {"Tropical Island", "Volcano Cove"},
+	["Jumbo Shrimp"] = {"IceBerg", "Tropical Island", "LabWater"},
+	["Blue Tang"] = {"Tropical Island"},
+	["Lionfish"] = {"Volcano Cove", "Lava Pool", "Lab Cauldron"},
+	["Viperfish"] = {"LabWater", "Lab Cauldron"},
+	["Blenny"] = {"Cave", "Volcano Cove", "LabWater"},
+	["Goldfish"] = {"Lake"},
+	["Butterfly Fish"] = {"Tropical Island", "Volcano Cove", "LabWater"},
+	["Buffalo Fish"] = {"Lake", "Cave", "Volcano Cove"},
+	["Mackerel"] = {"IceBerg"},
+	["Salmon"] = {"IceBerg"},
+	["Red Snapper"] = {"Tropical Island", "Lava Pool"},
+	["Eel"] = {"Cave", "LabWater"},
+	["Lanternfish"] = {"Minigame (Dive)"},
+	["Pike"] = {"Lake"},
+
+	-- Độ hiếm 2
+	["Sardine"] = {"IceBerg", "Cave", "LabWater"},
+	["Fangtooth"] = {"LabWater", "Lab Cauldron"},
+	["Rainbow Trout"] = {"Volcano Cove"},
+	["Bonefish"] = {"Lava Pool", "Lab Cauldron"},
+	["Flamecore"] = {"Lava Pool"},
+	["Sea Bass"] = {"Lake", "IceBerg", "Tropical Island", "LabWater"},
+	["Karp"] = {"Lake", "Cave", "Tropical Island", "Volcano Cove"},
+	["Trout"] = {"Lake"},
+
+	-- Rác (Độ hiếm 1)
+	["Plastic Bottle"] = {"Lake", "IceBerg", "Tropical Island", "Volcano Cove", "LabWater"},
+	["Old Boot"] = {"Lake", "IceBerg", "Cave", "Tropical Island", "Volcano Cove", "LabWater", "Lab Cauldron"}
+}
+
+-- ==================== THUẬT TOÁN TỐI ƯU HÓA LỘ TRÌNH (SET COVER) ====================
+local function GetSmartFishingSequence()
+	local missingFishList = {}
+
+	for _, item in ipairs(save.perm.fishUnlocks) do
+		local fData = FishModule.getFishData(item.name)
+		if fData and fData.getType == "Fishing" and fData.rarity <= 6 and item.isLocked then
+			local pools = FishPoolMap[item.name]
+			if pools and pools[1] ~= "Minigame (Dive)" then
+				table.insert(missingFishList, { Name = item.name, Rarity = fData.rarity, Pools = pools })
+			end
+		end
+	end
+
+	local uncovered = {}
+	for _, f in ipairs(missingFishList) do
+		uncovered[f.Name] = f
+	end
+
+	local smartSeq = {}
+	local finalIndexes = {}
+
+	-- Thuật toán tham lam bao phủ toàn bộ cá thiếu với số bãi ít nhất
+	while next(uncovered) ~= nil do
+		local bestLocIdx = nil
+		local bestCoveredFish = {}
+
+		for idx, loc in ipairs(Locations) do
+			if not table.find(finalIndexes, idx) then
+				local coveredThisLoc = {}
+				for fishName, fInfo in pairs(uncovered) do
+					for _, pName in ipairs(fInfo.Pools) do
+						if string.find(loc.Name, pName) or string.find(pName, loc.Name) then
+							table.insert(coveredThisLoc, fishName .. " (*" .. fInfo.Rarity .. ")")
+							break
+						end
+					end
+				end
+
+				if #coveredThisLoc > #bestCoveredFish then
+					bestCoveredFish = coveredThisLoc
+					bestLocIdx = idx
+				end
+			end
+		end
+
+		if not bestLocIdx or #bestCoveredFish == 0 then
+			break
+		end
+
+		table.insert(finalIndexes, bestLocIdx)
+		table.insert(smartSeq, {
+			Index = bestLocIdx,
+			Name = Locations[bestLocIdx].Name,
+			Count = #bestCoveredFish,
+			FishList = bestCoveredFish
+		})
+
+		for _, itemStr in ipairs(bestCoveredFish) do
+			local fName = itemStr:match("^(.-) %(%*")
+			if fName then
+				uncovered[fName] = nil
+			end
+		end
+	end
+
+	if #finalIndexes == 0 then
+		finalIndexes = { 4 } -- Mặc định về Lake nếu không còn cá thiếu
+	end
+
+	return finalIndexes, smartSeq
+end
+
+-- ==================== NÚT CHECK CÁ THIẾU TỐI ƯU ====================
+BtnCheckFish.MouseButton1Click:Connect(function()
+	pcall(function()
+		local totalMissing = 0
+		local totalRebirthFish = FishModule.getNumFishTypes()
+		local missingByPool = {}
+		for _, loc in ipairs(Locations) do
+			missingByPool[loc.Name] = {}
+		end
+		missingByPool["Minigame (Dive)"] = {}
+		missingByPool["Khac / Chua ro"] = {}
+
+		for _, item in ipairs(save.perm.fishUnlocks) do
+			local fData = FishModule.getFishData(item.name)
+			if fData and fData.getType == "Fishing" and fData.rarity <= 6 then
+				if item.isLocked then
+					totalMissing = totalMissing + 1
+					local pools = FishPoolMap[item.name]
+					local fishDisplay = item.name .. " (*" .. fData.rarity .. ")"
+
+					if pools then
+						for _, pName in ipairs(pools) do
+							local matched = false
+							for _, loc in ipairs(Locations) do
+								if string.find(loc.Name, pName) or string.find(pName, loc.Name) then
+									table.insert(missingByPool[loc.Name], fishDisplay)
+									matched = true
+									break
+								end
+							end
+							if not matched then
+								if pName == "Minigame (Dive)" then
+									table.insert(missingByPool["Minigame (Dive)"], fishDisplay)
+								else
+									table.insert(missingByPool["Khac / Chua ro"], fishDisplay)
+								end
+							end
+						end
+					else
+						table.insert(missingByPool["Khac / Chua ro"], fishDisplay)
+					end
+				end
+			end
+		end
+
+		print("==================================================")
+		print("TIẾN ĐỘ CÂU CÁ REBIRTH (TỐI ƯU)")
+		print("Tổng số cá yêu cầu (Rarity 1-6): " .. totalRebirthFish)
+		print("Số cá còn thiếu: " .. totalMissing .. " con")
+		print("Cần thêm tối thiểu: " .. math.max(0, totalMissing - 6) .. " con để đủ điều kiện Rebirth")
+		print("--------------------------------------------------")
+		print("CHI TIẾT CÁ THIẾU TẠI TỪNG BÃI (ĐÃ TÍNH ĐA VÙNG):")
+
+		for poolName, list in pairs(missingByPool) do
+			if #list > 0 then
+				print(string.format("• %s (%d con có thể câu):", poolName, #list))
+				print("   -> " .. table.concat(list, ", "))
+			end
+		end
+
+		local bestIndexes, optimalRoute = GetSmartFishingSequence()
+		print("--------------------------------------------------")
+		print("LỘ TRÌNH TỐI ƯU NHẤT ĐƯỢC CHỌN (TIẾT KIỆM THỜI GIAN NHẤT):")
+		for stt, leg in ipairs(optimalRoute) do
+			print(string.format("   %d. %s (Bao phủ %d con): %s", stt, leg.Name, leg.Count, table.concat(leg.FishList, ", ")))
+		end
+		print("==================================================")
+	end)
+end)
+
+local CustomSequence = {}
+local targetClockTime = 14
+local isHoldingMouse = false
+local isPlayingBonusGame = false
+
+local function ApplyLighting(timeVal)
+	if timeVal ~= nil then targetClockTime = timeVal end
+	Lighting.Ambient = Color3.fromRGB(255, 255, 255)
+	Lighting.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
+	Lighting.Brightness = 2
+	Lighting.ClockTime = targetClockTime
+	Lighting.FogEnd = 1e6
+	Lighting.GlobalShadows = false
+
+	for _, effect in pairs(Lighting:GetChildren()) do
+		if effect:IsA("Atmosphere") then
+			effect.Density = 0
+		elseif effect:IsA("ColorCorrectionEffect") then
+			effect.Brightness = 0.05
+			effect.Contrast = 0
+		elseif effect:IsA("BloomEffect") or effect:IsA("DepthOfFieldEffect") then
+			effect.Enabled = false
+		end
+	end
+end
+
+local isUpdatingLighting = false
+local lightingConn = Lighting.Changed:Connect(function(prop)
+	if not isScriptAlive then return end
+	if isUpdatingLighting then return end
+	if prop == "ClockTime" or prop == "Ambient" or prop == "OutdoorAmbient" or prop == "Brightness" or prop == "FogEnd" or prop == "GlobalShadows" then
+		if Lighting.ClockTime ~= targetClockTime or Lighting.Brightness ~= 2 or Lighting.GlobalShadows ~= false then
+			isUpdatingLighting = true
+			ApplyLighting()
+			isUpdatingLighting = false
+		end
+	end
+end)
+table.insert(scriptConnections, lightingConn)
+
+ApplyLighting(14)
+
+local function getBonusGameUI()
+	for _, g in ipairs(playerGui:GetChildren()) do
+		if g:IsA("ScreenGui") and g.Enabled then
+			local n = g.Name:lower()
+			if n == "fishingbonusgametut" or n == "bonusgameui" or n:find("bonusgame") or n:find("divegame") then
+				return g
+			end
+		end
+	end
+	return nil
+end
+
+local function checkBonusActive()
+	if isPlayingBonusGame then return true end
+	if getBonusGameUI() ~= nil then return true end
+	return false
+end
+
+local function forceStopFishing()
+	pcall(function()
+		local pGui = Player:FindFirstChild("PlayerGui")
+		local closeBtn = pGui and pGui:FindFirstChild("StopFishingUI")
+			and pGui.StopFishingUI:FindFirstChild("FishButtonsFrame")
+			and pGui.StopFishingUI.FishButtonsFrame:FindFirstChild("CloseButtonFrame")
+			and pGui.StopFishingUI.FishButtonsFrame.CloseButtonFrame:FindFirstChild("CloseButton")
+
+		if closeBtn and firesignal then
+			firesignal(closeBtn.Activated)
+			firesignal(closeBtn.MouseButton1Click)
+		end
+	end)
+end
+
+local function MaximizeZoom()
+	pcall(function()
+		Player.CameraMaxZoomDistance = 400
+		Player.CameraMinZoomDistance = 400
+		task.wait(0.12)
+		Player.CameraMinZoomDistance = 0.5
+	end)
+end
+
+local function InstantTP(targetCFrame, locName, targetBobCF)
+	isPlayingBonusGame = false
+	forceStopFishing()
+	task.wait(0.2)
+	
+	local char = Player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if root then
+		root.CFrame = targetCFrame
+		if targetBobCF then
+			task.wait(0.1)
+			local bobPos = targetBobCF.Position
+			root.CFrame = CFrame.lookAt(root.Position, Vector3.new(bobPos.X, root.Position.Y, bobPos.Z))
+		end
+	end
+	if locName then
+		if locName:find("IceBerg") or locName:find("Lake") then
+			ApplyLighting(0)
+		else
+			ApplyLighting(14)
+		end
+	end
+	MaximizeZoom()
+	task.wait(0.3)
+end
+
+local function updateSequenceUI()
+	for _, child in ipairs(Scroll2:GetChildren()) do
+		if child.Name:match("^Row_") and child:FindFirstChild("SelectBtn") then
+			child.SelectBtn.Text = ""
+			child.SelectBtn.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+		end
+	end
+	for order, locIndex in ipairs(CustomSequence) do
+		local row = Scroll2:FindFirstChild("Row_" .. locIndex)
+		if row then
+			row.SelectBtn.Text = tostring(order)
+			row.SelectBtn.BackgroundColor3 = Color3.fromRGB(200, 150, 0)
+		end
+	end
+end
+
+for i, loc in ipairs(Locations) do
+	local RowFrame = Instance.new("Frame", Scroll2)
+	RowFrame.Name = "Row_" .. i
+	RowFrame.Size = UDim2.new(0.9, 0, 0, 35)
+	RowFrame.BackgroundTransparency = 1
+
+	local SelectBtn = Instance.new("TextButton", RowFrame)
+	SelectBtn.Name = "SelectBtn"
+	SelectBtn.Size = UDim2.new(0, 35, 1, 0)
+	SelectBtn.Text = ""
+	SelectBtn.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+	SelectBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	SelectBtn.Font = Enum.Font.GothamBold
+	SelectBtn.TextSize = 14
+
+	local TpBtn = Instance.new("TextButton", RowFrame)
+	TpBtn.Size = UDim2.new(1, -40, 1, 0)
+	TpBtn.Position = UDim2.new(0, 40, 0, 0)
+	TpBtn.Text = loc.Name
+	TpBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+	TpBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	TpBtn.Font = Enum.Font.GothamSemibold
+	TpBtn.TextSize = 12
+
+	TpBtn.MouseButton1Click:Connect(function()
+		InstantTP(loc.Pos, loc.Name, loc.Bob)
+	end)
+
+	SelectBtn.MouseButton1Click:Connect(function()
+		local pos = table.find(CustomSequence, i)
+		if pos then
+			table.remove(CustomSequence, pos)
+		else
+			table.insert(CustomSequence, i)
+		end
+		updateSequenceUI()
+	end)
+end
+
+local function setAutoFishState(enable)
+	ScriptStates.AutoFish = enable
+	if enable then
+		BtnAutoFish.Text = "AUTO FISH: ON"
+		BtnAutoFish.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+		MaximizeZoom()
+	else
+		BtnAutoFish.Text = "AUTO FISH: OFF"
+		BtnAutoFish.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+		isPlayingBonusGame = false
+		if isHoldingMouse then
+			VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+			isHoldingMouse = false
+		end
+	end
+end
+
+BtnAutoFish.MouseButton1Click:Connect(function()
+	setAutoFishState(not ScriptStates.AutoFish)
+end)
+
+BtnAutoForage.MouseButton1Click:Connect(function()
+	ScriptStates.AutoForage = not ScriptStates.AutoForage
+	if ScriptStates.AutoForage then
+		BtnAutoForage.Text = "AUTO FORAGE (MAP): ON"
+		BtnAutoForage.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+	else
+		BtnAutoForage.Text = "AUTO FORAGE (MAP): OFF"
+		BtnAutoForage.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+	end
+end)
+
+BtnAutoCheese.MouseButton1Click:Connect(function()
+	ScriptStates.AutoCheese = not ScriptStates.AutoCheese
+	if ScriptStates.AutoCheese then
+		BtnAutoCheese.Text = "AUTO USE CHEESE: ON"
+		BtnAutoCheese.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+	else
+		BtnAutoCheese.Text = "AUTO USE CHEESE: OFF"
+		BtnAutoCheese.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+	end
+end)
+
+local originalGetBonusCatch = SealModule.getHasBonusCatch
+
+BtnBonus.MouseButton1Click:Connect(function()
+	ScriptStates.BonusGameDisabled = not ScriptStates.BonusGameDisabled
+	if ScriptStates.BonusGameDisabled then
+		BtnBonus.Text = "DISABLE BONUS GAME: ON"
+		BtnBonus.BackgroundColor3 = Color3.fromRGB(100, 255, 100)
+		SealModule.getHasBonusCatch = function(...) return { Value = false } end
+	else
+		BtnBonus.Text = "DISABLE BONUS GAME: OFF"
+		BtnBonus.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+		SealModule.getHasBonusCatch = originalGetBonusCatch
+	end
+end)
+
+local SELL_THRESHOLD = 40
+local RARE_FISH_LIST = {"Killer Whale", "Giant Squid", "Humpback Whale", "Megalodon", "Blue Crab", "Ranchu"}
+local SELL_CFRAME = CFrame.new(504.400482, 147.999954, 66.8398056, 0.999999642, 5.77697854e-08, -0.000814561849, -5.77698067e-08, 1, 3.86442689e-16, 0.000814561849, 4.70566953e-11, 0.999999642)
+local ProcessedFish = {}
+
+local function GetFavoriteRemote()
+	local remote = ReplicatedStorage:FindFirstChild("FavoritedFish", true)
+	if not remote then remote = ReplicatedStorage:FindFirstChild("LockFish", true) or ReplicatedStorage:FindFirstChild("Favorite", true) end
+	return remote
+end
+local FavRemote = GetFavoriteRemote()
+
+local function AutoLockRareFish()
+	if not FavRemote then return end
+	local backpack = Player:FindFirstChild("Backpack")
+	local char = Player.Character
+	local allItems = {}
+	if backpack then for _, v in pairs(backpack:GetChildren()) do table.insert(allItems, v) end end
+	if char then
+		local tool = char:FindFirstChildWhichIsA("Tool")
+		if tool then table.insert(allItems, tool) end
+	end
+	for _, item in pairs(allItems) do
+		if table.find(RARE_FISH_LIST, item.Name) then
+			if not ProcessedFish[item] then
+				pcall(function() FavRemote:FireServer(item, true) end)
+				ProcessedFish[item] = true
+			end
+		end
+	end
+end
+
+local function getFishCount()
+	local backpack = Player:FindFirstChild("Backpack")
+	local count = 0
+	if backpack then
+		for _, item in pairs(backpack:GetChildren()) do
+			if item:IsA("Tool") and item.Name ~= "Fishing Rod" then
+				if not table.find(RARE_FISH_LIST, item.Name) then count = count + 1 end
+			end
+		end
+	end
+	return count
+end
+
+local function getSellPrompt()
+	for _, obj in ipairs(Workspace:GetDescendants()) do
+		if obj:IsA("ProximityPrompt") and obj.Name == "SellAllFish" then return obj end
+	end
+	return nil
+end
+
+local function executeSellLogic(requireTeleport)
+	local char = Player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+
+	local oldPos = root.CFrame
+	pcall(function()
+		if requireTeleport then
+			root.CFrame = SELL_CFRAME
+			task.wait(1)
+		end
+		local sellPrompt = getSellPrompt()
+		if sellPrompt and fireproximityprompt then
+			fireproximityprompt(sellPrompt)
+		end
+		if requireTeleport then
+			task.wait(2)
+			root.CFrame = oldPos
+			task.wait(1)
+		end
+	end)
+end
+
+local function applyBonusCollisions()
+	local bonusHelperModule = playerGui:FindFirstChild("BonusGameHelper", true)
+	if bonusHelperModule and bonusHelperModule:IsA("ModuleScript") then
+		local BonusHelper = require(bonusHelperModule)
+		local origIsColliding = BonusHelper.isColliding
+		BonusHelper.isColliding = function(hook, entity, prevPos)
+			if entity and entity.Name == "FishHead" then
+				return true
+			elseif entity and (entity:HasTag("IsBomb") or entity:HasTag("ComplexCollider") or entity.Name:find("Bomb")) then
+				return false
+			end
+			return origIsColliding(hook, entity, prevPos)
+		end
+	end
+end
+
+local beginBonusConn = minigameEvents.BeginBonusGame.Event:Connect(function()
+	if not isScriptAlive then return end
+	if ScriptStates.BonusGameDisabled then return end
+	isPlayingBonusGame = true
+	applyBonusCollisions()
+
+	task.spawn(function()
+		local tut = playerGui:FindFirstChild("FishingBonusGameTut")
+		if tut then
+			local capture = tut:FindFirstChild("InputCapture", true)
+			if capture and capture:IsA("GuiButton") and firesignal then
+				firesignal(capture.Activated)
+			end
+		end
+
+		local cam = Workspace.CurrentCamera
+		local vp = cam and cam.ViewportSize or Vector2.new(800, 600)
+		local cx, cy = vp.X / 2, vp.Y / 2
+		for _ = 1, 6 do
+			if not isPlayingBonusGame or not isScriptAlive then break end
+			VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
+			task.wait(0.02)
+			VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+			task.wait(0.08)
+		end
+	end)
+
+	task.spawn(function()
+		task.wait(0.2)
+		if not isScriptAlive then return end
+		local manager = playerGui:FindFirstChild("BonusGameManager", true)
+		if manager then
+			local speedMod = manager:FindFirstChild("AddGameSpeedMod")
+			local invul = manager:FindFirstChild("AddInvulTime")
+			if speedMod and speedMod:IsA("BindableFunction") then
+				pcall(function() speedMod:Invoke(8, 60) end)
+			end
+			if invul and invul:IsA("BindableFunction") then
+				pcall(function() invul:Invoke(60) end)
+			end
+		end
+	end)
+end)
+table.insert(scriptConnections, beginBonusConn)
+
+local endFishingGameConn = minigameEvents.EndFishingGame.Event:Connect(function()
+	if not isScriptAlive then return end
+	isPlayingBonusGame = false
+end)
+table.insert(scriptConnections, endFishingGameConn)
+
+task.spawn(function()
+	while isScriptAlive do
+		task.wait(0.25)
+		if isPlayingBonusGame and not getBonusGameUI() then
+			task.wait(0.2)
+			if not getBonusGameUI() then
+				isPlayingBonusGame = false
+			end
+		end
+	end
+end)
+
+BtnSellNow.MouseButton1Click:Connect(function()
+	executeSellLogic(true)
+end)
+
+BtnAutoSellTp.MouseButton1Click:Connect(function()
+	ScriptStates.AutoSellTP = not ScriptStates.AutoSellTP
+	if ScriptStates.AutoSellTP then
+		BtnAutoSellTp.Text = "AUTOSELL TELEPORT: ON"
+		BtnAutoSellTp.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+	else
+		BtnAutoSellTp.Text = "AUTOSELL TELEPORT: OFF"
+		BtnAutoSellTp.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+	end
+end)
+
+task.spawn(function()
+	while isScriptAlive and task.wait(2) do
+		AutoLockRareFish()
+	end
+end)
+
+local function toggleGraphics()
+	ScriptStates.LiteGraphics = not ScriptStates.LiteGraphics
+	BtnLite.Text = ScriptStates.LiteGraphics and "LITE GRAPHIC: ON" or "LITE GRAPHIC: OFF"
+	BtnLite.BackgroundColor3 = ScriptStates.LiteGraphics and Color3.fromRGB(50, 150, 50) or Color3.fromRGB(150, 50, 50)
+
+	local character = Player.Character
+	if ScriptStates.LiteGraphics then
+		if not Lighting:GetAttribute("OrigShadows") then Lighting:SetAttribute("OrigShadows", Lighting.GlobalShadows) end
+		Lighting.GlobalShadows = false
+	else
+		local origShadows = Lighting:GetAttribute("OrigShadows")
+		if origShadows ~= nil then Lighting.GlobalShadows = origShadows end
+	end
+
+	for _, obj in pairs(Workspace:GetDescendants()) do
+		if character and obj:IsDescendantOf(character) then continue end
+		if obj:IsA("BasePart") then
+			if ScriptStates.LiteGraphics then
+				if not obj:GetAttribute("OrigTrans") then obj:SetAttribute("OrigTrans", obj.Transparency) end
+				if not obj:GetAttribute("OrigShadow") then obj:SetAttribute("OrigShadow", obj.CastShadow) end
+				obj.Transparency = 1
+				obj.CastShadow = false
+			else
+				local t, s = obj:GetAttribute("OrigTrans"), obj:GetAttribute("OrigShadow")
+				if t then obj.Transparency = t end
+				if s ~= nil then obj.CastShadow = s end
+			end
+		elseif obj:IsA("Decal") or obj:IsA("Texture") then
+			if ScriptStates.LiteGraphics then
+				if not obj:GetAttribute("OrigTrans") then obj:SetAttribute("OrigTrans", obj.Transparency) end
+				obj.Transparency = 1
+			else
+				local t = obj:GetAttribute("OrigTrans")
+				if t then obj.Transparency = t end
+			end
+		elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") then
+			if ScriptStates.LiteGraphics then
+				if not obj:GetAttribute("OrigEnabled") then obj:SetAttribute("OrigEnabled", obj.Enabled) end
+				obj.Enabled = false
+			else
+				local e = obj:GetAttribute("OrigEnabled")
+				if e ~= nil then obj.Enabled = e end
+			end
+		end
+	end
+end
+
+BtnLite.MouseButton1Click:Connect(toggleGraphics)
+toggleGraphics()
+
+applyBonusCollisions()
+
+task.spawn(function()
+	local fishingUI = playerGui:WaitForChild("FishingGameUI")
+	while isScriptAlive do
+		task.wait(0.25)
+		if ScriptStates.AutoFish and not fishingUI.Enabled and not isPlayingBonusGame and not checkBonusActive() then
+			local char = Player.Character
+			if char then
+				local ok, actionVal = pcall(SealModule.getAction, char)
+				if ok and actionVal and actionVal.Value == "Fishing" then
+					events.DoShake:FireServer()
+				end
+			end
+		end
+	end
+end)
+
+local lastFishTime = tick()
+
+local function onFishReceived()
+	lastFishTime = tick()
+end
+
+local function listenBackpack(bp)
+	if not bp then return end
+	local c = bp.ChildAdded:Connect(function(child)
+		if not isScriptAlive then return end
+		if child:IsA("Tool") and child.Name ~= "Fishing Rod" then
+			onFishReceived()
+		end
+	end)
+	table.insert(scriptConnections, c)
+end
+listenBackpack(Player:FindFirstChild("Backpack"))
+
+local charBackpackConn = Player.ChildAdded:Connect(function(child)
+	if not isScriptAlive then return end
+	if child:IsA("Backpack") then
+		listenBackpack(child)
+	end
+end)
+table.insert(scriptConnections, charBackpackConn)
+
+pcall(function()
+	local fishGetUI = playerGui:WaitForChild("FishGetUI", 5)
+	if fishGetUI then
+		local fgConn = fishGetUI:GetPropertyChangedSignal("Enabled"):Connect(function()
+			if not isScriptAlive then return end
+			if fishGetUI.Enabled then
+				onFishReceived()
+			end
+		end)
+		table.insert(scriptConnections, fgConn)
+	end
+end)
+
+task.spawn(function()
+	while isScriptAlive do
+		task.wait(1)
+
+		if not ScriptStates.AutoFish then
+			repeat
+				task.wait(0.5)
+			until ScriptStates.AutoFish or not isScriptAlive
+
+			lastFishTime = tick()
+		end
+
+		if not isScriptAlive then break end
+
+		if isPlayingBonusGame or checkBonusActive() then
+			lastFishTime = tick()
+		elseif (tick() - lastFishTime) >= 90 then
+			local ok = pcall(function()
+				TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, Player)
+			end)
+			if not ok then
+				TeleportService:Teleport(game.PlaceId, Player)
+			end
+			break
+		end
+	end
+end)
+
+task.spawn(function()
+	while isScriptAlive do
+		task.wait(1)
+		if ScriptStates.AutoFish and not isPlayingBonusGame and not checkBonusActive() then
+			local fishingUI = playerGui:FindFirstChild("FishingGameUI")
+			if not (fishingUI and fishingUI.Enabled) then
+				pcall(function()
+					VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+					task.wait(0.05)
+					VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+				end)
+			end
+		end
+	end
+end)
+
+task.spawn(function()
+	local fishingUI = playerGui:WaitForChild("FishingGameUI")
+	local clickPrompt = fishingUI:WaitForChild("CatchBar"):WaitForChild("ClickPrompt")
+
+	while isScriptAlive do
+		task.wait(0.02)
+		if ScriptStates.AutoFish then
+			local char = Player.Character
+			if char then
+				local ok, actionVal = pcall(SealModule.getAction, char)
+				local currentAction = (ok and actionVal) and actionVal.Value or ""
+
+				if currentAction == "Fishing" then
+					local bonusUI = getBonusGameUI()
+					local cam = Workspace.CurrentCamera
+					local vp = cam and cam.ViewportSize or Vector2.new(800, 600)
+					local cx, cy = vp.X / 2, vp.Y / 2
+					
+					if isPlayingBonusGame or bonusUI then
+						if isHoldingMouse then
+							VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+							isHoldingMouse = false
+						end
+						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
+						task.wait(0.02)
+						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+						task.wait(0.15)
+					elseif fishingUI.Enabled then
+						local promptText = clickPrompt.Text
+
+						if string.find(promptText, "Dive") or promptText == "..." or string.find(promptText, "%.%.%.") then
+							if isHoldingMouse then
+								VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+								isHoldingMouse = false
+							end
+							VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
+							task.wait(0.02)
+							VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+							task.wait(0.06)
+							
+						elseif string.find(promptText, "Hold") or string.find(promptText, "Press") then
+							-- SPAM lệnh Hold liên tục mỗi 0.02s để VIM không bị drop tín hiệu
+							VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
+							isHoldingMouse = true
+							
+						elseif string.find(promptText, "Click") then
+							-- Chỉ nhả chuột ra 1 lần để hệ thống in-game tự xử lý
+							if isHoldingMouse then
+								VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+								isHoldingMouse = false
+							end
+						else
+							if isHoldingMouse then
+								VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+								isHoldingMouse = false
+							end
+						end
+					else
+						if isHoldingMouse then
+							VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+							isHoldingMouse = false
+						end
+					end
+				else
+					if isHoldingMouse then
+						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+						isHoldingMouse = false
+					end
+					task.wait(0.2)
+				end
+			end
+		else
+			if isHoldingMouse then
+				local cam = Workspace.CurrentCamera
+				local vp = cam and cam.ViewportSize or Vector2.new(800, 600)
+				VirtualInputManager:SendMouseButtonEvent(vp.X / 2, vp.Y / 2, 0, false, game, 0)
+				isHoldingMouse = false
+			end
+		end
+	end
+end)
+
+-- ==========================================
+-- [CANCEL ANIMATION] TỐI ƯU EVENT
+-- ==========================================
+task.spawn(function()
+	while isScriptAlive do
+		task.wait(0.1)
+		if ScriptStates.AutoFish then
+			pcall(function()
+				events.EndFishing:Fire()
+			end)
+		end
+	end
+end)
+
+task.spawn(function()
+	while isScriptAlive do
+		task.wait(3)
+		if ScriptStates.AutoCheese then
+			pcall(function()
+				SetUseCheeseRemote:FireServer(true)
+			end)
+		end
+	end
+end)
+
+task.spawn(function()
+	while isScriptAlive do
+		task.wait(1.5)
+		if ScriptStates.AutoForage then
+			pcall(function()
+				local targetFolders = {
+					Workspace:FindFirstChild("ForageSpawns"),
+					Workspace:FindFirstChild("ForageSpawnItems")
+				}
+				for _, folder in ipairs(targetFolders) do
+					if folder and ScriptStates.AutoForage then
+						for _, obj in ipairs(folder:GetDescendants()) do
+							if obj:IsA("ClickDetector") and obj.Name == "TakeDetector" then
+								obj.MaxActivationDistance = math.huge
+								fireclickdetector(obj)
+							end
+						end
+					end
+				end
+				for _, obj in ipairs(Workspace:GetChildren()) do
+					if not ScriptStates.AutoForage then break end
+					local cd = obj:FindFirstChild("TakeDetector", true)
+					if cd and cd:IsA("ClickDetector") then
+						cd.MaxActivationDistance = math.huge
+						fireclickdetector(cd)
+					end
+				end
+			end)
+		end
+	end
+end)
+
+local f1Conn = UserInputService.InputBegan:Connect(function(input, gpe)
+	if not isScriptAlive then return end
+	if not gpe and input.KeyCode == Enum.KeyCode.F1 then
+		TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, Player)
+	end
+end)
+table.insert(scriptConnections, f1Conn)
+
+local function RevealFishdex()
+	for _, label in ipairs(playerGui:GetDescendants()) do
+		if label:IsA("TextLabel") and label.Text == "?" then
+			local slot = label.Parent
+			if slot and slot:IsA("GuiObject") then
+				local isGridItem = slot.Parent and (slot.Parent:FindFirstChildWhichIsA("UIGridLayout") or slot.Parent:FindFirstChildWhichIsA("UIListLayout"))
+				if isGridItem then
+					if label.Visible then
+						label.TextTransparency = 1
+						for _, img in ipairs(slot:GetDescendants()) do
+							if (img:IsA("ImageLabel") or img:IsA("ImageButton")) and img ~= label and img.Image ~= "" then
+								img.ImageColor3 = Color3.fromRGB(255, 255, 255)
+							end
+						end
+						local stroke = slot:FindFirstChild("LockedRedBorder")
+						if not stroke then
+							stroke = Instance.new("UIStroke")
+							stroke.Name = "LockedRedBorder"
+							stroke.Color = Color3.fromRGB(255, 30, 30)
+							stroke.Thickness = 2.5
+							stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+							stroke.Parent = slot
+						else
+							stroke.Enabled = true
+						end
+					else
+						local stroke = slot:FindFirstChild("LockedRedBorder")
+						if stroke then
+							stroke.Enabled = false
+						end
+						label.TextTransparency = 0
+					end
+				end
+			end
+		end
+	end
+end
+
+task.spawn(function()
+	while isScriptAlive and task.wait(0.2) do
+		pcall(RevealFishdex)
+	end
+end)
+
+local TargetWeaponName = "Giant Axe"
+local isEquipping = false
+
+local function EnsureWeaponEquipped()
+	if isEquipping then return end
+	local char = Player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local backpack = Player:FindFirstChild("Backpack")
+	if not char or not hum or not backpack then return end
+
+	for _, item in ipairs(char:GetChildren()) do
+		if item:IsA("Tool") and item.Name ~= TargetWeaponName then
+			item.Parent = backpack
+		end
+	end
+
+	if char:FindFirstChild(TargetWeaponName) then return end
+
+	isEquipping = true
+	local preferredWeapon = backpack:FindFirstChild(TargetWeaponName)
+	if preferredWeapon then
+		preferredWeapon.Parent = char
+	end
+	task.wait(0.04)
+	isEquipping = false
+end
+
+local function GetPositionFromFish(fish)
+	if not fish then return nil end
+	local realFish = Workspace:FindFirstChild(fish.Name)
+	if realFish and realFish:IsA("Model") and realFish ~= fish then
+		local p = realFish:GetPivot().Position
+		if p and p.Magnitude > 30 and p.Y < 135 and p.Y > -600 then return p end
+	end
+	if fish:IsA("Model") then
+		local p = fish:GetPivot().Position
+		if p and p.Magnitude > 30 and p.Y < 135 and p.Y > -600 then return p end
+	end
+	for _, child in ipairs(fish:GetDescendants()) do
+		if child:IsA("BasePart") then
+			local p = child.Position
+			if p.Magnitude > 30 and p.Y < 135 and p.Y > -600 then return p end
+		end
+	end
+	local posVal = fish:FindFirstChild("FishPos")
+	if posVal then
+		local p = nil
+		if posVal:IsA("Vector3Value") then p = posVal.Value
+		elseif posVal:IsA("CFrameValue") then p = posVal.Value.Position
+		elseif typeof(posVal.Value) == "Vector3" then p = posVal.Value end
+		if p and p.Magnitude > 30 and p.Y < 135 and p.Y > -600 then return p end
+	end
+	return nil
+end
+
+local function IsValidFish(fish, pos, hp)
+	if not fish or not pos or not hp or hp.Value <= 0 then return false end
+	if pos.Y >= 135 or pos.Y <= -600 or pos.Magnitude < 30 then return false end
+	return true
+end
+
+local function GetSurroundingFish(centerPos, radius)
+	local fFolder = Workspace:FindFirstChild("CatchableFishInfo")
+	if not fFolder then return {} end
+	local surrounding = {}
+	for _, fish in ipairs(fFolder:GetChildren()) do
+		local hp = fish:FindFirstChild("Health")
+		local pos = GetPositionFromFish(fish)
+		if IsValidFish(fish, pos, hp) then
+			if (pos - centerPos).Magnitude <= radius then
+				table.insert(surrounding, fish)
+			end
+		end
+	end
+	return surrounding
+end
+
+local ClaimedFish = setmetatable({}, {__mode = "k"})
+
+task.spawn(function()
+	while isScriptAlive do
+		task.wait(0.15)
+		if ScriptStates.MeleeFarming then
+			local fFolder = Workspace:FindFirstChild("CatchableFishInfo")
+			if fFolder then
+				for _, fish in ipairs(fFolder:GetChildren()) do
+					local hp = fish:FindFirstChild("Health")
+					if hp and hp.Value <= 0 and not ClaimedFish[fish] then
+						ClaimedFish[fish] = true
+						task.spawn(function()
+							if releaseRemote then pcall(function() releaseRemote:FireServer(fish) end) end
+							task.wait(0.08)
+							if claimRemote then pcall(function() claimRemote:FireServer(fish) end) end
+							task.wait(0.15)
+							local realFish = Workspace:FindFirstChild(fish.Name)
+							if realFish and realFish:IsA("Model") and realFish ~= fish then
+								pcall(function() realFish:Destroy() end)
+							end
+							pcall(function() fish:Destroy() end)
+						end)
+					end
+				end
+			end
+		end
+	end
+end)
+
+task.spawn(function()
+	local comboStep = 1
+	while isScriptAlive do
+		task.wait(0.08)
+		if ScriptStates.MeleeFarming then
+			local char = Player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			if root then
+				local rootPos = root.Position
+				local myCF = root.CFrame
+				local heavyTargets = GetSurroundingFish(rootPos, 80)
+				if #heavyTargets > 0 then
+					EnsureWeaponEquipped()
+
+					local lightTargets = {}
+					for _, fish in ipairs(heavyTargets) do
+						local fPos = GetPositionFromFish(fish)
+						if fPos and (fPos - rootPos).Magnitude <= 40 then
+							table.insert(lightTargets, fish)
+						end
+					end
+
+					if #lightTargets > 0 then
+						local lightRemote = batFolder:FindFirstChild("LightSwing")
+						if lightRemote then
+							local targetPos = GetPositionFromFish(lightTargets[1]) or (rootPos + myCF.LookVector * 5)
+							local hitArcLight = {
+								Vector3.new(rootPos.X, rootPos.Y, rootPos.Z),
+								Vector3.new((rootPos.X + targetPos.X) / 2, (rootPos.Y + targetPos.Y) / 2, (rootPos.Z + targetPos.Z) / 2),
+								Vector3.new(targetPos.X, targetPos.Y, targetPos.Z)
+							}
+							pcall(function()
+								lightRemote:FireServer(myCF, lightTargets, hitArcLight, comboStep, 220)
+							end)
+							comboStep = (comboStep == 1) and 2 or 1
+						end
+					end
+
+					local heavyCharge = batFolder:FindFirstChild("HeavySwingCharge")
+					local heavyHit = batFolder:FindFirstChild("HeavySwingHit")
+					if heavyCharge and heavyHit then
+						local targetPos = GetPositionFromFish(heavyTargets[1]) or (rootPos + myCF.LookVector * 5)
+						local hitArcHeavy = {
+							Vector3.new(rootPos.X, rootPos.Y, rootPos.Z),
+							Vector3.new((rootPos.X + targetPos.X) / 2, (rootPos.Y + targetPos.Y) / 2, (rootPos.Z + targetPos.Z) / 2),
+							Vector3.new(targetPos.X, targetPos.Y, targetPos.Z)
+						}
+						task.spawn(function()
+							pcall(function() heavyCharge:FireServer() end)
+							task.wait(0.01)
+							pcall(function() heavyHit:FireServer(myCF, heavyTargets, hitArcHeavy, 2, 300) end)
+						end)
+					end
+				end
+			end
+		end
+	end
+end)
+
+local function StartMeleeFarmSequence()
+	ScriptStates.AutoFish = false
+	forceStopFishing()
+	task.wait(0.5)
+
+	local char = Player.Character or Player.CharacterAdded:Wait()
+	local root = char:WaitForChild("HumanoidRootPart")
+	local hum = char:WaitForChild("Humanoid")
+
+	LblMainStatus.Text = "Farm Setup: Dang di ban ca..."
+	pcall(function() Player:RequestStreamAroundAsync(SELL_CFRAME.Position, 2) end)
+	root.CFrame = SELL_CFRAME
+	task.wait(1.5)
+
+	local sellPrompt = getSellPrompt()
+	if sellPrompt and fireproximityprompt then
+		fireproximityprompt(sellPrompt)
+	end
+	task.wait(1.5)
+
+	LblMainStatus.Text = "Farm Setup: Sang Tropical Island..."
+	local tropicalPos = CFrame.new(-220.327393, 136.350601, -260.113434)
+	pcall(function() Player:RequestStreamAroundAsync(tropicalPos.Position, 2) end)
+	root.CFrame = tropicalPos
+	task.wait(2)
+
+	EnsureWeaponEquipped()
+
+	LblMainStatus.Text = "Farm Setup: Bơi ra biển (10s)..."
+	local moveStart = tick()
+	local moveDir = root.CFrame.LookVector
+	local farmMoveConn = RunService.Heartbeat:Connect(function(dt)
+		if not isScriptAlive then return end
+		if hum then
+			hum:Move(Vector3.new(moveDir.X, 0, moveDir.Z).Unit, false)
+		end
+		root.CFrame = root.CFrame + (Vector3.new(moveDir.X, 0, moveDir.Z).Unit * (16 * dt))
+	end)
+
+	while (tick() - moveStart < 10) and isScriptAlive do
+		task.wait(0.1)
+	end
+
+	if farmMoveConn then
+		farmMoveConn:Disconnect()
+		farmMoveConn = nil
+	end
+	if hum then
+		hum:Move(Vector3.zero, false)
+	end
+	task.wait(0.5)
+
+	ScriptStates.MeleeFarming = true
+	EnsureWeaponEquipped()
+
+	local farmStartTime = tick()
+	while isScriptAlive and ScriptStates.MeleeFarming do
+		local elapsed = tick() - farmStartTime
+		local timeLeft = math.max(0, math.ceil(90 - elapsed))
+		LblMainStatus.Text = "Melee Farm: " .. timeLeft .. "s con lai..."
+
+		if elapsed >= 90 then
+			break
+		end
+
+		local folder = Workspace:FindFirstChild("CatchableFishInfo")
+		local targetFish = nil
+		local maxHp = 0
+		local targetPos = nil
+
+		if folder then
+			for _, fish in ipairs(folder:GetChildren()) do
+				local hp = fish:FindFirstChild("Health")
+				local pos = GetPositionFromFish(fish)
+				if IsValidFish(fish, pos, hp) then
+					if hp.Value > maxHp then
+						maxHp = hp.Value
+						targetFish = fish
+						targetPos = pos
+					end
+				end
+			end
+		end
+
+		if targetFish and targetPos and targetFish.Parent then
+			pcall(function() Player:RequestStreamAroundAsync(targetPos, 2) end)
+			root.CFrame = CFrame.new(targetPos)
+			EnsureWeaponEquipped()
+
+			while isScriptAlive and ScriptStates.MeleeFarming and targetFish.Parent do
+				if (tick() - farmStartTime) >= 90 then break end
+				local hp = targetFish:FindFirstChild("Health")
+				if not hp or hp.Value <= 0 then break end
+
+				local livePos = GetPositionFromFish(targetFish)
+				if livePos and (livePos - root.Position).Magnitude > 25 then
+					root.CFrame = CFrame.new(livePos)
+				end
+				task.wait(0.2)
+			end
+			task.wait(0.2)
+		else
+			task.wait(0.5)
+		end
+	end
+
+	ScriptStates.MeleeFarming = false
+	LblMainStatus.Text = "Ket thuc 90s! Dang Server Hop..."
+	task.wait(1)
+	ServerHop()
+end
+
+local currentSequenceIndex = 1
+AutoTpBtn.MouseButton1Click:Connect(function()
+	if #CustomSequence == 0 then
+		local smartIndexes = GetSmartFishingSequence()
+		CustomSequence = smartIndexes
+		updateSequenceUI()
+	end
+	ScriptStates.AutoTPRunning = not ScriptStates.AutoTPRunning
+	currentSequenceIndex = 1
+	if ScriptStates.AutoTPRunning then
+		AutoTpBtn.Text = "AUTO TP (" .. #CustomSequence .. " BÃI): ON"
+		AutoTpBtn.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+	else
+		AutoTpBtn.Text = "AUTO TP: OFF"
+		AutoTpBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+		setAutoFishState(false)
+	end
+end)
+
+task.spawn(function()
+	while isScriptAlive do
+		task.wait(1)
+		if ScriptStates.AutoTPRunning and #CustomSequence > 0 then
+			local targetLocIndex = CustomSequence[currentSequenceIndex]
+			local locData = Locations[targetLocIndex]
+			if locData then
+				InstantTP(locData.Pos, locData.Name, locData.Bob)
+				task.wait(1)
+				setAutoFishState(true)
+				task.wait(0.3)
+
+				local timer = 600
+				while timer > 0 and ScriptStates.AutoTPRunning and isScriptAlive do
+					task.wait(1)
+					timer = timer - 1
+				end
+
+				local fishingUI = playerGui:FindFirstChild("FishingGameUI")
+				while ScriptStates.AutoTPRunning and isScriptAlive and ((fishingUI and fishingUI.Enabled) or isPlayingBonusGame or getBonusGameUI()) do
+					task.wait(0.5)
+				end
+
+				task.wait(1.5)
+
+				if ScriptStates.AutoTPRunning and isScriptAlive then
+					setAutoFishState(false)
+					task.wait(0.5)
+
+					currentSequenceIndex = currentSequenceIndex + 1
+					if currentSequenceIndex > #CustomSequence then
+						ScriptStates.AutoTPRunning = false
+						AutoTpBtn.Text = "AUTO TP: HOÀN TẤT"
+						AutoTpBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 200)
+						task.wait(1)
+						StartMeleeFarmSequence()
+						break
+					end
+				end
+			end
+		end
+	end
+end)
+
+local function UnloadScript()
+	isScriptAlive = false
+
+	for key in pairs(ScriptStates) do
+		ScriptStates[key] = false
+	end
+
+	for _, conn in ipairs(scriptConnections) do
+		pcall(function() conn:Disconnect() end)
+	end
+	table.clear(scriptConnections)
+
+	if isHoldingMouse then
+		VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+		isHoldingMouse = false
+	end
+
+	SealModule.getHasBonusCatch = originalGetBonusCatch
+	RodUpgradeModule.getAutoClickers = originalGetAutoClickers
+	if originalGetReelMulti then
+		RodUpgradeModule.getReelMulti = originalGetReelMulti
+	end
+
+	if ScriptStates.LiteGraphics then
+		toggleGraphics()
+	end
+
+	if gui then
+		gui:Destroy()
+	end
+end
+
+CloseBtn.MouseButton1Click:Connect(UnloadScript)
+
+task.spawn(function()
+	PlayerModule.waitSaveLoaded(Player)
+	local warmupStart = tick()
+	local WARMUP_DURATION = 15
+
+	if not isScriptAlive then return end
+	LblMainStatus.Text = "Warmup: Dang di ban ca..."
+	if LblRebirthStatus then LblRebirthStatus.Text = "Di chuyen den cho ban ca..." end
+
+	local char = Player.Character or Player.CharacterAdded:Wait()
+	local root = char:WaitForChild("HumanoidRootPart")
+	local hum = char:WaitForChild("Humanoid")
+
+	pcall(function() Player:RequestStreamAroundAsync(SELL_CFRAME.Position, 2) end)
+	root.CFrame = SELL_CFRAME
+	task.wait(1.5)
+
+	if not isScriptAlive then return end
+	local sellPrompt = getSellPrompt()
+	if sellPrompt and fireproximityprompt then
+		fireproximityprompt(sellPrompt)
+	end
+	task.wait(1.5)
+
+	if not isScriptAlive then return end
+	LblMainStatus.Text = "Warmup: Di chuyen tai map (10s)..."
+	local moveStart = tick()
+	local moveDir = root.CFrame.LookVector
+	local moveConn = RunService.Heartbeat:Connect(function(dt)
+		if not isScriptAlive then return end
+		if hum then
+			hum:Move(Vector3.new(moveDir.X, 0, moveDir.Z).Unit, false)
+		end
+		root.CFrame = root.CFrame + (Vector3.new(moveDir.X, 0, moveDir.Z).Unit * (16 * dt))
+	end)
+
+	while (tick() - moveStart < 10) and isScriptAlive do
+		task.wait(0.1)
+	end
+
+	if moveConn then
+		moveConn:Disconnect()
+		moveConn = nil
+	end
+	if hum then
+		hum:Move(Vector3.zero, false)
+	end
+	task.wait(0.5)
+
+	if not isScriptAlive then return end
+	if ScriptStates.AutoBuyR7 then
+		LblMainStatus.Text = "Warmup: Kiem tra Red Tier..."
+		if LblRebirthStatus then LblRebirthStatus.Text = "Kiem tra do Red Tier (5k PS)..." end
+		CheckAndEquipRedTier()
+		task.wait(0.5)
+	end
+
+	if not isScriptAlive then return end
+
+	-- 1. Kiểm tra điều kiện Rebirth và số dư PScales hiện tại
+	local canRebirth = false
+	pcall(function()
+		canRebirth = RodUpgradeModule.canRebirth(Player)
+	end)
+	local currentPScales = getPScalesAmt()
+
+	-- =========================================================================
+	-- NHÁNH 1: ĐỦ ĐIỀU KIỆN REBIRTH VÀ ĐÃ ĐỦ TỪ 20.000 PSCALES TRỞ LÊN -> REBIRTH NGAY
+	-- =========================================================================
+	if canRebirth and currentPScales >= 20000 and ScriptStates.AutoRebirth20k and not isRebirthing then
+		if LblRebirthStatus then
+			LblRebirthStatus.Text = string.format("Đủ Rebirth! PS: %d. Tiến hành...", currentPScales)
+		end
+		LblMainStatus.Text = "Đang Rebirth & Setup..."
+		RunRebirthSequence()
+		task.wait(2)
+
+		if not isScriptAlive then return end
+		LblMainStatus.Text = "Rebirth xong! Đang Server Hop..."
+		ServerHop()
+		return
+	end
+
+	-- Chờ nốt thời gian Warmup nếu chưa đủ
+	while (tick() - warmupStart) < WARMUP_DURATION and isScriptAlive do
+		local timeLeft = math.ceil(WARMUP_DURATION - (tick() - warmupStart))
+		LblMainStatus.Text = "Warmup còn: " .. timeLeft .. "s..."
+		task.wait(1)
+	end
+
+	if not isScriptAlive then return end
+
+	-- =========================================================================
+	-- NHÁNH 2: ĐỦ ĐIỀU KIỆN REBIRTH NHƯNG CHƯA ĐỦ 20K PSCALES -> CẮM CÂU TẠI ICEBERG
+	-- =========================================================================
+	if canRebirth and currentPScales < 20000 then
+		local iceBerg = Locations[6] -- Bãi IceBerg
+		LblMainStatus.Text = "Đủ cá Rebirth! Cắm IceBerg cày 20k PS..."
+		if LblRebirthStatus then
+			LblRebirthStatus.Text = string.format("Thiếu PS (%d/20000). Cố định IceBerg", currentPScales)
+		end
+
+		InstantTP(iceBerg.Pos, iceBerg.Name, iceBerg.Bob)
+		task.wait(1)
+		setAutoFishState(true)
+
+		-- Vòng lặp: Cứ 5 phút (300s) kiểm tra lại PScales 1 lần
+		task.spawn(function()
+			while isScriptAlive do
+				task.wait(300)
+				local ps = getPScalesAmt()
+				if ps >= 20000 and not isRebirthing then
+					setAutoFishState(false)
+					LblMainStatus.Text = "Đã đủ 20k PScales! Rebirth ngay..."
+					RunRebirthSequence()
+					task.wait(2)
+					ServerHop()
+					break
+				else
+					if LblRebirthStatus then
+						LblRebirthStatus.Text = string.format("IceBerg Farm: %d/20000 PS", ps)
+					end
+				end
+			end
+		end)
+		return
+	end
+
+	-- =========================================================================
+	-- NHÁNH 3: CHƯA ĐỦ ĐIỀU KIỆN REBIRTH -> CHẠY AUTO TP SĂN CÁ THIẾU BÌNH THƯỜNG
+	-- =========================================================================
+	local smartIndexes, smartDetails = GetSmartFishingSequence()
+	CustomSequence = smartIndexes
+	updateSequenceUI()
+
+	currentSequenceIndex = 1
+	ScriptStates.AutoTPRunning = true
+	AutoTpBtn.Text = "AUTO TP (" .. #CustomSequence .. " BÃI): ON"
+	AutoTpBtn.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+	LblMainStatus.Text = "Đang chạy Auto TP săn cá..."
+end)

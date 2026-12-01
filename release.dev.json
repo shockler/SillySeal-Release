@@ -1,0 +1,10 @@
+{
+  "game": "Be A Silly Seal",
+  "version": "0.1.0-dev.1",
+  "channel": "dev",
+  "file": "SillySeal.dev.lua",
+  "sha256": "5de79c2c1edcc806f4bf595d453174a4d683271e5b53d908576659d5922abd8f",
+  "bytes": 68858,
+  "runtime_verified": false,
+  "stable_available": false
+}

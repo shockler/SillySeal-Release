@@ -1,4 +1,4 @@
-local CoreGui = (function() local ok, hui = pcall(function() return type(gethui) == "function" and gethui() end); if ok and hui and pcall(function() return hui:FindFirstChild("MetaEpiphanyGUI") end) then return hui end; return game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui") end)()
+local CoreGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")

@@ -243,6 +243,41 @@ local LblMainStatus = Instance.new("TextLabel", Scroll1)
 LblMainStatus.Size = UDim2.new(0.9, 0, 0, 25)
 LblMainStatus.BackgroundTransparency = 1
 LblMainStatus.TextColor3 = Color3.fromRGB(255, 215, 0)
+
+CreateHeader("--- SĂN CÁ (GIANT AXE) ---", Scroll1)
+
+local BtnMeleeFarm = Instance.new("TextButton", Scroll1)
+BtnMeleeFarm.Size = UDim2.new(0.9, 0, 0, 38)
+BtnMeleeFarm.Text = "MELEE FARM (GIANT AXE): OFF"
+BtnMeleeFarm.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+BtnMeleeFarm.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnMeleeFarm.Font = Enum.Font.GothamBold
+BtnMeleeFarm.TextSize = 12
+
+local BtnAutoClaim = Instance.new("TextButton", Scroll1)
+BtnAutoClaim.Size = UDim2.new(0.9, 0, 0, 38)
+BtnAutoClaim.Text = "AUTO CLAIM CÁ: ON"
+BtnAutoClaim.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+BtnAutoClaim.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnAutoClaim.Font = Enum.Font.GothamBold
+BtnAutoClaim.TextSize = 12
+
+local BtnAutoRoll = Instance.new("TextButton", Scroll1)
+BtnAutoRoll.Size = UDim2.new(0.9, 0, 0, 38)
+BtnAutoRoll.Text = "AUTO ROLL GIANT AXE: OFF"
+BtnAutoRoll.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+BtnAutoRoll.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnAutoRoll.Font = Enum.Font.GothamBold
+BtnAutoRoll.TextSize = 12
+
+local LblHuntStatus = Instance.new("TextLabel", Scroll1)
+LblHuntStatus.Size = UDim2.new(0.9, 0, 0, 22)
+LblHuntStatus.BackgroundTransparency = 1
+LblHuntStatus.TextColor3 = Color3.fromRGB(200, 220, 255)
+LblHuntStatus.Font = Enum.Font.Gotham
+LblHuntStatus.TextSize = 11
+LblHuntStatus.Text = "Hunt: Ready (Giant Axe)"
+
 LblMainStatus.Font = Enum.Font.GothamBold
 LblMainStatus.TextSize = 12
 LblMainStatus.Text = "Trang thai: Khoi tao..."
@@ -2069,4 +2104,127 @@ task.spawn(function()
 	AutoTpBtn.Text = "AUTO TP (" .. #CustomSequence .. " BÃI): ON"
 	AutoTpBtn.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
 	LblMainStatus.Text = "Đang chạy Auto TP săn cá..."
+end)
+
+-- ==================== SĂN CÁ (GIANT AXE) + AUTO CLAIM + AUTO ROLL ====================
+local AutoClaimEnabled = true
+local AutoRollEnabled = false
+local ClaimedFishSet = setmetatable({}, {__mode = "k"})
+local _releaseRemote = ReplicatedStorage:FindFirstChild("ReleaseOwnership", true)
+local _claimRemote = ReplicatedStorage:FindFirstChild("ClaimFish", true)
+
+BtnMeleeFarm.MouseButton1Click:Connect(function()
+	ScriptStates.MeleeFarming = not ScriptStates.MeleeFarming
+	BtnMeleeFarm.Text = ScriptStates.MeleeFarming and "MELEE FARM (GIANT AXE): ON" or "MELEE FARM (GIANT AXE): OFF"
+	BtnMeleeFarm.BackgroundColor3 = ScriptStates.MeleeFarming and Color3.fromRGB(50, 200, 50) or Color3.fromRGB(200, 50, 50)
+	if ScriptStates.MeleeFarming then
+		LblHuntStatus.Text = "Melee Farm: ON (Giant Axe)"
+		pcall(EnsureWeaponEquipped)
+	else
+		LblHuntStatus.Text = "Melee Farm: OFF"
+	end
+end)
+
+BtnAutoClaim.MouseButton1Click:Connect(function()
+	AutoClaimEnabled = not AutoClaimEnabled
+	BtnAutoClaim.Text = AutoClaimEnabled and "AUTO CLAIM CÁ: ON" or "AUTO CLAIM CÁ: OFF"
+	BtnAutoClaim.BackgroundColor3 = AutoClaimEnabled and Color3.fromRGB(50, 200, 50) or Color3.fromRGB(200, 50, 50)
+end)
+
+task.spawn(function()
+	while isScriptAlive do
+		task.wait(0.15)
+		if AutoClaimEnabled then
+			local fFolder = Workspace:FindFirstChild("CatchableFishInfo")
+			if fFolder then
+				for _, fish in ipairs(fFolder:GetChildren()) do
+					local hp = fish:FindFirstChild("Health")
+					if hp and hp.Value <= 0 and not ClaimedFishSet[fish] then
+						ClaimedFishSet[fish] = true
+						task.spawn(function()
+							if _releaseRemote then pcall(function() _releaseRemote:FireServer(fish) end) end
+							task.wait(0.08)
+							if _claimRemote then pcall(function() _claimRemote:FireServer(fish) end) end
+							task.wait(0.15)
+							local realFish = Workspace:FindFirstChild(fish.Name)
+							if realFish and realFish:IsA("Model") and realFish ~= fish then
+								pcall(function() realFish:Destroy() end)
+							end
+							pcall(function() fish:Destroy() end)
+						end)
+					end
+				end
+			end
+		end
+	end
+end)
+
+BtnAutoRoll.MouseButton1Click:Connect(function()
+	AutoRollEnabled = not AutoRollEnabled
+	BtnAutoRoll.Text = AutoRollEnabled and "AUTO ROLL GIANT AXE: ON" or "AUTO ROLL GIANT AXE: OFF"
+	BtnAutoRoll.BackgroundColor3 = AutoRollEnabled and Color3.fromRGB(50, 200, 50) or Color3.fromRGB(200, 50, 50)
+	if not AutoRollEnabled then
+		LblHuntStatus.Text = "Auto Roll: OFF"
+		return
+	end
+	task.spawn(function()
+		local okMod, PlayerModule = pcall(function() return require(ReplicatedStorage.Scripts.Players.PlayerModule) end)
+		local huntingEvents = ReplicatedStorage:FindFirstChild("Scripts") and ReplicatedStorage.Scripts:FindFirstChild("Hunting") and ReplicatedStorage.Scripts.Hunting:FindFirstChild("Events")
+		local RollWeapon = huntingEvents and huntingEvents:FindFirstChild("RollWeapon")
+		local RefundWeapon = huntingEvents and huntingEvents:FindFirstChild("RefundWeapon")
+		if not okMod or not PlayerModule or not RollWeapon or not RefundWeapon then
+			LblHuntStatus.Text = "Roll/Refund remote unavailable"
+			AutoRollEnabled = false
+			BtnAutoRoll.Text = "AUTO ROLL GIANT AXE: OFF"
+			BtnAutoRoll.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+			return
+		end
+		local okSave, save = pcall(function() return require(PlayerModule.getSave(Player)) end)
+		if not okSave or type(save) ~= "table" then
+			LblHuntStatus.Text = "Save data unavailable"
+			AutoRollEnabled = false
+			BtnAutoRoll.Text = "AUTO ROLL GIANT AXE: OFF"
+			BtnAutoRoll.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+			return
+		end
+		local function getWeapons()
+			local h = save.Hunting or (save.Data and save.Data.Hunting)
+			return (h and h.Weapons) or {}
+		end
+		while isScriptAlive and AutoRollEnabled do
+			local beforeKeys = {}
+			for id, _ in pairs(getWeapons()) do beforeKeys[id] = true end
+			LblHuntStatus.Text = "Đang roll vũ khí..."
+			pcall(function() RollWeapon:FireServer() end)
+			local newId, newData = nil, nil
+			local t0 = os.clock()
+			while (os.clock() - t0 < 3.5) and isScriptAlive and AutoRollEnabled do
+				task.wait(0.05)
+				for id, data in pairs(getWeapons()) do
+					if not beforeKeys[id] and type(data) == "table" and data.name then
+						newId, newData = id, data
+						break
+					end
+				end
+				if newId then break end
+			end
+			if newId and newData then
+				if newData.name == "Giant Axe" then
+					LblHuntStatus.Text = "GIỮ: Giant Axe!"
+					task.wait(0.8)
+				else
+					LblHuntStatus.Text = "BÁN: " .. tostring(newData.name)
+					task.wait(0.35)
+					pcall(function() RefundWeapon:FireServer(newId) end)
+					task.wait(0.4)
+				end
+			else
+				LblHuntStatus.Text = "Hết Shrimp hoặc timeout roll"
+				AutoRollEnabled = false
+				BtnAutoRoll.Text = "AUTO ROLL GIANT AXE: OFF"
+				BtnAutoRoll.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+				break
+			end
+		end
+	end)
 end)

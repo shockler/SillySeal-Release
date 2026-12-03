@@ -6,9 +6,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
 local TeleportService = game:GetService("TeleportService")
-local VirtualInputManager = game:GetService("VirtualInputManager")
+local _okVIM, VirtualInputManager = pcall(function() return game:GetService("VirtualInputManager") end); if not _okVIM or not VirtualInputManager then VirtualInputManager = { SendMouseButtonEvent = function() end, SendKeyEvent = function() end } end
 local HttpService = game:GetService("HttpService")
-local VirtualUser = game:GetService("VirtualUser")
+local _okVU, VirtualUser = pcall(function() return game:GetService("VirtualUser") end); if not _okVU or not VirtualUser then VirtualUser = { CaptureController = function() end, ClickButton2 = function() end } end
 
 local Player = Players.LocalPlayer
 local playerGui = Player:WaitForChild("PlayerGui")

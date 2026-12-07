@@ -66,7 +66,7 @@ local gui = Instance.new("ScreenGui", CoreGui)
 gui.Name = "MetaEpiphanyGUI"
 
 local MainFrame = Instance.new("Frame", gui)
-MainFrame.Size = UDim2.new(0, 280, 0, 450)
+MainFrame.Size = UDim2.new(0, 560, 0, 450)
 MainFrame.Position = UDim2.new(0, 50, 0.2, 0)
 MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
 MainFrame.BorderSizePixel = 2
@@ -76,7 +76,7 @@ MainFrame.ClipsDescendants = true
 
 local Title = Instance.new("TextLabel", MainFrame)
 Title.Size = UDim2.new(1, -75, 0, 40)
-Title.Text = "Meta Epiphany - Silly Seal"
+Title.Text = "Meta Epiphany - Silly Seal [H: Ẩn/Hiện]"
 Title.TextColor3 = Color3.fromRGB(255, 215, 0)
 Title.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
 Title.Font = Enum.Font.GothamBold
@@ -132,27 +132,65 @@ local Scroll1 = Instance.new("ScrollingFrame", MainFrame)
 Scroll1.Size = UDim2.new(1, 0, 1, -72)
 Scroll1.Position = UDim2.new(0, 0, 0, 72)
 Scroll1.BackgroundTransparency = 1
-Scroll1.CanvasSize = UDim2.new(0, 0, 1.3, 0)
+Scroll1.CanvasSize = UDim2.new(0, 0, 0, 340)
 Scroll1.ScrollBarThickness = 6
 Scroll1.Visible = true
 
-local UIList1 = Instance.new("UIListLayout", Scroll1)
-UIList1.Padding = UDim.new(0, 8)
-UIList1.HorizontalAlignment = Enum.HorizontalAlignment.Center
-UIList1.SortOrder = Enum.SortOrder.LayoutOrder
+local Scroll1Left = Instance.new("Frame", Scroll1)
+Scroll1Left.Size = UDim2.new(0.5, -8, 1, 0)
+Scroll1Left.Position = UDim2.new(0, 4, 0, 0)
+Scroll1Left.BackgroundTransparency = 1
+
+local UIList1Left = Instance.new("UIListLayout", Scroll1Left)
+UIList1Left.Padding = UDim.new(0, 8)
+UIList1Left.HorizontalAlignment = Enum.HorizontalAlignment.Center
+UIList1Left.SortOrder = Enum.SortOrder.LayoutOrder
+
+local Scroll1Right = Instance.new("Frame", Scroll1)
+Scroll1Right.Size = UDim2.new(0.5, -8, 1, 0)
+Scroll1Right.Position = UDim2.new(0.5, 4, 0, 0)
+Scroll1Right.BackgroundTransparency = 1
+
+local UIList1Right = Instance.new("UIListLayout", Scroll1Right)
+UIList1Right.Padding = UDim.new(0, 8)
+UIList1Right.HorizontalAlignment = Enum.HorizontalAlignment.Center
+UIList1Right.SortOrder = Enum.SortOrder.LayoutOrder
 
 local Scroll2 = Instance.new("ScrollingFrame", MainFrame)
 Scroll2.Size = UDim2.new(1, 0, 1, -72)
 Scroll2.Position = UDim2.new(0, 0, 0, 72)
 Scroll2.BackgroundTransparency = 1
-Scroll2.CanvasSize = UDim2.new(0, 0, 5.0, 0)
+Scroll2.CanvasSize = UDim2.new(0, 0, 0, 680)
 Scroll2.ScrollBarThickness = 6
 Scroll2.Visible = false
 
-local UIList2 = Instance.new("UIListLayout", Scroll2)
-UIList2.Padding = UDim.new(0, 6)
-UIList2.HorizontalAlignment = Enum.HorizontalAlignment.Center
-UIList2.SortOrder = Enum.SortOrder.LayoutOrder
+local Scroll2Left = Instance.new("Frame", Scroll2)
+Scroll2Left.Size = UDim2.new(0.5, -8, 1, 0)
+Scroll2Left.Position = UDim2.new(0, 4, 0, 0)
+Scroll2Left.BackgroundTransparency = 1
+
+local UIList2Left = Instance.new("UIListLayout", Scroll2Left)
+UIList2Left.Padding = UDim.new(0, 6)
+UIList2Left.HorizontalAlignment = Enum.HorizontalAlignment.Center
+UIList2Left.SortOrder = Enum.SortOrder.LayoutOrder
+
+local Scroll2Right = Instance.new("Frame", Scroll2)
+Scroll2Right.Size = UDim2.new(0.5, -8, 1, 0)
+Scroll2Right.Position = UDim2.new(0.5, 4, 0, 0)
+Scroll2Right.BackgroundTransparency = 1
+
+local UIList2Right = Instance.new("UIListLayout", Scroll2Right)
+UIList2Right.Padding = UDim.new(0, 6)
+UIList2Right.HorizontalAlignment = Enum.HorizontalAlignment.Center
+UIList2Right.SortOrder = Enum.SortOrder.LayoutOrder
+
+local toggleUiConn = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed or not isScriptAlive then return end
+	if input.KeyCode == Enum.KeyCode.H then
+		gui.Enabled = not gui.Enabled
+	end
+end)
+table.insert(scriptConnections, toggleUiConn)
 
 local currentActiveTab = 1
 local function SwitchTab(tabIndex)
@@ -181,13 +219,13 @@ local isMinimized = false
 MinBtn.MouseButton1Click:Connect(function()
 	isMinimized = not isMinimized
 	if isMinimized then
-		MainFrame.Size = UDim2.new(0, 280, 0, 40)
+		MainFrame.Size = UDim2.new(0, 560, 0, 40)
 		MinBtn.Text = "+"
 		TabBar.Visible = false
 		Scroll1.Visible = false
 		Scroll2.Visible = false
 	else
-		MainFrame.Size = UDim2.new(0, 280, 0, 450)
+		MainFrame.Size = UDim2.new(0, 560, 0, 450)
 		MinBtn.Text = "-"
 		TabBar.Visible = true
 		SwitchTab(currentActiveTab)
@@ -205,73 +243,73 @@ local function CreateHeader(text, parent)
 	return h
 end
 
-CreateHeader("--- CÂU CÁ CHÍNH ---", Scroll1)
+CreateHeader("--- CÂU CÁ CHÍNH ---", Scroll1Left)
 
-local BtnAutoFish = Instance.new("TextButton", Scroll1)
-BtnAutoFish.Size = UDim2.new(0.9, 0, 0, 38)
+local BtnAutoFish = Instance.new("TextButton", Scroll1Left)
+BtnAutoFish.Size = UDim2.new(0.95, 0, 0, 38)
 BtnAutoFish.Text = "AUTO FISH: OFF"
 BtnAutoFish.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 BtnAutoFish.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnAutoFish.Font = Enum.Font.GothamBold
 BtnAutoFish.TextSize = 13
 
-local BtnCheckFish = Instance.new("TextButton", Scroll1)
-BtnCheckFish.Size = UDim2.new(0.9, 0, 0, 38)
+local BtnCheckFish = Instance.new("TextButton", Scroll1Left)
+BtnCheckFish.Size = UDim2.new(0.95, 0, 0, 38)
 BtnCheckFish.Text = "CHECK CA THIEU (F9 CONSOLE)"
 BtnCheckFish.BackgroundColor3 = Color3.fromRGB(130, 0, 200)
 BtnCheckFish.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnCheckFish.Font = Enum.Font.GothamBold
 BtnCheckFish.TextSize = 12
 
-local BtnBonus = Instance.new("TextButton", Scroll1)
-BtnBonus.Size = UDim2.new(0.9, 0, 0, 38)
+local BtnBonus = Instance.new("TextButton", Scroll1Left)
+BtnBonus.Size = UDim2.new(0.95, 0, 0, 38)
 BtnBonus.Text = "DISABLE BONUS GAME: OFF"
 BtnBonus.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 BtnBonus.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnBonus.Font = Enum.Font.GothamBold
 BtnBonus.TextSize = 13
 
-local AutoTpBtn = Instance.new("TextButton", Scroll1)
-AutoTpBtn.Size = UDim2.new(0.9, 0, 0, 38)
+local AutoTpBtn = Instance.new("TextButton", Scroll1Left)
+AutoTpBtn.Size = UDim2.new(0.95, 0, 0, 38)
 AutoTpBtn.Text = "AUTO TP: OFF"
 AutoTpBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 AutoTpBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 AutoTpBtn.Font = Enum.Font.GothamBold
 AutoTpBtn.TextSize = 13
 
-local LblMainStatus = Instance.new("TextLabel", Scroll1)
-LblMainStatus.Size = UDim2.new(0.9, 0, 0, 25)
+local LblMainStatus = Instance.new("TextLabel", Scroll1Left)
+LblMainStatus.Size = UDim2.new(0.95, 0, 0, 25)
 LblMainStatus.BackgroundTransparency = 1
 LblMainStatus.TextColor3 = Color3.fromRGB(255, 215, 0)
 
-CreateHeader("--- SĂN CÁ (GIANT AXE) ---", Scroll1)
+CreateHeader("--- SĂN CÁ (GIANT AXE) ---", Scroll1Right)
 
-local BtnMeleeFarm = Instance.new("TextButton", Scroll1)
-BtnMeleeFarm.Size = UDim2.new(0.9, 0, 0, 38)
+local BtnMeleeFarm = Instance.new("TextButton", Scroll1Right)
+BtnMeleeFarm.Size = UDim2.new(0.95, 0, 0, 38)
 BtnMeleeFarm.Text = "MELEE FARM (GIANT AXE): OFF"
 BtnMeleeFarm.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 BtnMeleeFarm.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnMeleeFarm.Font = Enum.Font.GothamBold
 BtnMeleeFarm.TextSize = 12
 
-local BtnAutoClaim = Instance.new("TextButton", Scroll1)
-BtnAutoClaim.Size = UDim2.new(0.9, 0, 0, 38)
+local BtnAutoClaim = Instance.new("TextButton", Scroll1Right)
+BtnAutoClaim.Size = UDim2.new(0.95, 0, 0, 38)
 BtnAutoClaim.Text = "AUTO CLAIM CÁ: ON"
 BtnAutoClaim.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
 BtnAutoClaim.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnAutoClaim.Font = Enum.Font.GothamBold
 BtnAutoClaim.TextSize = 12
 
-local BtnAutoRoll = Instance.new("TextButton", Scroll1)
-BtnAutoRoll.Size = UDim2.new(0.9, 0, 0, 38)
+local BtnAutoRoll = Instance.new("TextButton", Scroll1Right)
+BtnAutoRoll.Size = UDim2.new(0.95, 0, 0, 38)
 BtnAutoRoll.Text = "AUTO ROLL GIANT AXE: OFF"
 BtnAutoRoll.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 BtnAutoRoll.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnAutoRoll.Font = Enum.Font.GothamBold
 BtnAutoRoll.TextSize = 12
 
-local LblHuntStatus = Instance.new("TextLabel", Scroll1)
-LblHuntStatus.Size = UDim2.new(0.9, 0, 0, 22)
+local LblHuntStatus = Instance.new("TextLabel", Scroll1Right)
+LblHuntStatus.Size = UDim2.new(0.95, 0, 0, 22)
 LblHuntStatus.BackgroundTransparency = 1
 LblHuntStatus.TextColor3 = Color3.fromRGB(200, 220, 255)
 LblHuntStatus.Font = Enum.Font.Gotham
@@ -282,34 +320,34 @@ LblMainStatus.Font = Enum.Font.GothamBold
 LblMainStatus.TextSize = 12
 LblMainStatus.Text = "Trang thai: Khoi tao..."
 
-CreateHeader("--- REBIRTH & AUTO SETUP ---", Scroll2)
+CreateHeader("--- REBIRTH & AUTO SETUP ---", Scroll2Left)
 
-local BtnRebirth = Instance.new("TextButton", Scroll2)
-BtnRebirth.Size = UDim2.new(0.9, 0, 0, 35)
+local BtnRebirth = Instance.new("TextButton", Scroll2Left)
+BtnRebirth.Size = UDim2.new(0.95, 0, 0, 35)
 BtnRebirth.Text = "EXECUTE REBIRTH"
 BtnRebirth.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
 BtnRebirth.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnRebirth.Font = Enum.Font.GothamBold
 BtnRebirth.TextSize = 13
 
-local LblRebirthStatus = Instance.new("TextLabel", Scroll2)
-LblRebirthStatus.Size = UDim2.new(0.9, 0, 0, 25)
+local LblRebirthStatus = Instance.new("TextLabel", Scroll2Left)
+LblRebirthStatus.Size = UDim2.new(0.95, 0, 0, 25)
 LblRebirthStatus.Text = "Trang thai: Cho lenh"
 LblRebirthStatus.TextColor3 = Color3.fromRGB(200, 200, 200)
 LblRebirthStatus.BackgroundTransparency = 1
 LblRebirthStatus.Font = Enum.Font.Gotham
 LblRebirthStatus.TextSize = 11
 
-local BtnAutoR7 = Instance.new("TextButton", Scroll2)
-BtnAutoR7.Size = UDim2.new(0.9, 0, 0, 32)
+local BtnAutoR7 = Instance.new("TextButton", Scroll2Left)
+BtnAutoR7.Size = UDim2.new(0.95, 0, 0, 32)
 BtnAutoR7.Text = "AUTO MUA RED TIER (5K PS): ON"
 BtnAutoR7.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
 BtnAutoR7.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnAutoR7.Font = Enum.Font.GothamBold
 BtnAutoR7.TextSize = 12
 
-local BtnAutoRebirth = Instance.new("TextButton", Scroll2)
-BtnAutoRebirth.Size = UDim2.new(0.9, 0, 0, 32)
+local BtnAutoRebirth = Instance.new("TextButton", Scroll2Left)
+BtnAutoRebirth.Size = UDim2.new(0.95, 0, 0, 32)
 BtnAutoRebirth.Text = "AUTO REBIRTH (+20K PSCALES): ON"
 BtnAutoRebirth.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
 BtnAutoRebirth.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -486,28 +524,28 @@ BtnRebirth.MouseButton1Click:Connect(function()
 	RunRebirthSequence()
 end)
 
-CreateHeader("--- FORAGE & CHEESE ---", Scroll2)
+CreateHeader("--- FORAGE & CHEESE ---", Scroll2Left)
 
-local BtnAutoForage = Instance.new("TextButton", Scroll2)
-BtnAutoForage.Size = UDim2.new(0.9, 0, 0, 35)
+local BtnAutoForage = Instance.new("TextButton", Scroll2Left)
+BtnAutoForage.Size = UDim2.new(0.95, 0, 0, 35)
 BtnAutoForage.Text = "AUTO FORAGE (MAP): OFF"
 BtnAutoForage.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 BtnAutoForage.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnAutoForage.Font = Enum.Font.GothamBold
 BtnAutoForage.TextSize = 13
 
-local BtnAutoCheese = Instance.new("TextButton", Scroll2)
-BtnAutoCheese.Size = UDim2.new(0.9, 0, 0, 35)
+local BtnAutoCheese = Instance.new("TextButton", Scroll2Left)
+BtnAutoCheese.Size = UDim2.new(0.95, 0, 0, 35)
 BtnAutoCheese.Text = "AUTO USE CHEESE: OFF"
 BtnAutoCheese.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 BtnAutoCheese.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnAutoCheese.Font = Enum.Font.GothamBold
 BtnAutoCheese.TextSize = 13
 
-CreateHeader("--- MOVEMENT ---", Scroll2)
+CreateHeader("--- MOVEMENT ---", Scroll2Left)
 
-local InputSpeed = Instance.new("TextBox", Scroll2)
-InputSpeed.Size = UDim2.new(0.9, 0, 0, 30)
+local InputSpeed = Instance.new("TextBox", Scroll2Left)
+InputSpeed.Size = UDim2.new(0.95, 0, 0, 30)
 InputSpeed.PlaceholderText = "Nhap WalkSpeed (Mac dinh: 16)"
 InputSpeed.Text = ""
 InputSpeed.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
@@ -515,8 +553,8 @@ InputSpeed.TextColor3 = Color3.fromRGB(255, 255, 255)
 InputSpeed.Font = Enum.Font.Gotham
 InputSpeed.TextSize = 12
 
-local BtnSpeed = Instance.new("TextButton", Scroll2)
-BtnSpeed.Size = UDim2.new(0.9, 0, 0, 30)
+local BtnSpeed = Instance.new("TextButton", Scroll2Left)
+BtnSpeed.Size = UDim2.new(0.95, 0, 0, 30)
 BtnSpeed.Text = "SET SPEED"
 BtnSpeed.BackgroundColor3 = Color3.fromRGB(0, 120, 215)
 BtnSpeed.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -530,35 +568,35 @@ BtnSpeed.MouseButton1Click:Connect(function()
 	end
 end)
 
-CreateHeader("--- GRAPHICS ---", Scroll2)
+CreateHeader("--- GRAPHICS ---", Scroll2Left)
 
-local BtnLite = Instance.new("TextButton", Scroll2)
-BtnLite.Size = UDim2.new(0.9, 0, 0, 35)
+local BtnLite = Instance.new("TextButton", Scroll2Left)
+BtnLite.Size = UDim2.new(0.95, 0, 0, 35)
 BtnLite.Text = "LITE GRAPHIC: ON"
 BtnLite.BackgroundColor3 = Color3.fromRGB(50, 150, 50)
 BtnLite.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnLite.Font = Enum.Font.GothamBold
 BtnLite.TextSize = 13
 
-CreateHeader("--- AUTO SELL ---", Scroll2)
+CreateHeader("--- AUTO SELL ---", Scroll2Left)
 
-local BtnSellNow = Instance.new("TextButton", Scroll2)
-BtnSellNow.Size = UDim2.new(0.9, 0, 0, 35)
+local BtnSellNow = Instance.new("TextButton", Scroll2Left)
+BtnSellNow.Size = UDim2.new(0.95, 0, 0, 35)
 BtnSellNow.Text = "SELL NOW"
 BtnSellNow.BackgroundColor3 = Color3.fromRGB(255, 140, 0)
 BtnSellNow.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnSellNow.Font = Enum.Font.GothamBold
 BtnSellNow.TextSize = 13
 
-local BtnAutoSellTp = Instance.new("TextButton", Scroll2)
-BtnAutoSellTp.Size = UDim2.new(0.9, 0, 0, 35)
+local BtnAutoSellTp = Instance.new("TextButton", Scroll2Left)
+BtnAutoSellTp.Size = UDim2.new(0.95, 0, 0, 35)
 BtnAutoSellTp.Text = "AUTOSELL TELEPORT: OFF"
 BtnAutoSellTp.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 BtnAutoSellTp.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnAutoSellTp.Font = Enum.Font.GothamBold
 BtnAutoSellTp.TextSize = 13
 
-CreateHeader("--- TELEPORT ---", Scroll2)
+CreateHeader("--- TELEPORT ---", Scroll2Right)
 
 local Locations = {
 	{
@@ -960,14 +998,14 @@ local function InstantTP(targetCFrame, locName, targetBobCF)
 end
 
 local function updateSequenceUI()
-	for _, child in ipairs(Scroll2:GetChildren()) do
+	for _, child in ipairs(Scroll2Right:GetChildren()) do
 		if child.Name:match("^Row_") and child:FindFirstChild("SelectBtn") then
 			child.SelectBtn.Text = ""
 			child.SelectBtn.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
 		end
 	end
 	for order, locIndex in ipairs(CustomSequence) do
-		local row = Scroll2:FindFirstChild("Row_" .. locIndex)
+		local row = Scroll2Right:FindFirstChild("Row_" .. locIndex)
 		if row then
 			row.SelectBtn.Text = tostring(order)
 			row.SelectBtn.BackgroundColor3 = Color3.fromRGB(200, 150, 0)
@@ -976,9 +1014,9 @@ local function updateSequenceUI()
 end
 
 for i, loc in ipairs(Locations) do
-	local RowFrame = Instance.new("Frame", Scroll2)
+	local RowFrame = Instance.new("Frame", Scroll2Right)
 	RowFrame.Name = "Row_" .. i
-	RowFrame.Size = UDim2.new(0.9, 0, 0, 35)
+	RowFrame.Size = UDim2.new(0.95, 0, 0, 35)
 	RowFrame.BackgroundTransparency = 1
 
 	local SelectBtn = Instance.new("TextButton", RowFrame)

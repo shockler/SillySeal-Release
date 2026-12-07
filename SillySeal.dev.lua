@@ -316,9 +316,19 @@ LblHuntStatus.Font = Enum.Font.Gotham
 LblHuntStatus.TextSize = 11
 LblHuntStatus.Text = "Hunt: Ready (Giant Axe)"
 
+CreateHeader("--- SCAN CÁ (THEO HP) ---", Scroll1Right)
+
+local BtnScanFish = Instance.new("TextButton", Scroll1Right)
+BtnScanFish.Size = UDim2.new(0.95, 0, 0, 36)
+BtnScanFish.Text = "🔄 SCAN CÁ (XẾP HẠNG THEO HP)"
+BtnScanFish.BackgroundColor3 = Color3.fromRGB(0, 140, 200)
+BtnScanFish.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnScanFish.Font = Enum.Font.GothamBold
+BtnScanFish.TextSize = 12
+
 LblMainStatus.Font = Enum.Font.GothamBold
 LblMainStatus.TextSize = 12
-LblMainStatus.Text = "Trang thai: Khoi tao..."
+LblMainStatus.Text = "Trang thai: San sang"
 
 CreateHeader("--- REBIRTH & AUTO SETUP ---", Scroll2Left)
 
@@ -1688,6 +1698,64 @@ local function IsValidFish(fish, pos, hp)
 	return true
 end
 
+BtnScanFish.MouseButton1Click:Connect(function()
+	for _, v in ipairs(Scroll1Right:GetChildren()) do
+		if v:IsA("TextButton") and v.Name == "ScannedFishBtn" then
+			v:Destroy()
+		end
+	end
+	local folder = Workspace:FindFirstChild("CatchableFishInfo")
+	if not folder then
+		LblHuntStatus.Text = "Scan: Không thấy CatchableFishInfo"
+		return
+	end
+
+	local fishList = {}
+	for _, fish in ipairs(folder:GetChildren()) do
+		local hp = fish:FindFirstChild("Health")
+		local pos = GetPositionFromFish(fish)
+		if IsValidFish(fish, pos, hp) then
+			table.insert(fishList, {Object = fish, Name = fish.Name, HP = hp.Value, Pos = pos})
+		end
+	end
+	table.sort(fishList, function(a, b) return a.HP > b.HP end)
+
+	for _, item in ipairs(fishList) do
+		local prefix, color = "⚪", Color3.fromRGB(255, 255, 255)
+		if item.HP >= 1000 then
+			prefix, color = "👑 BOSS", Color3.fromRGB(255, 215, 0)
+		elseif item.HP >= 300 then
+			prefix, color = "🔥 APEX", Color3.fromRGB(255, 80, 80)
+		elseif item.HP >= 100 then
+			prefix, color = "💎 RARE", Color3.fromRGB(180, 80, 255)
+		end
+
+		local fBtn = Instance.new("TextButton", Scroll1Right)
+		fBtn.Name = "ScannedFishBtn"
+		fBtn.Size = UDim2.new(0.95, 0, 0, 32)
+		fBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+		fBtn.TextColor3 = color
+		fBtn.Font = Enum.Font.GothamBold
+		fBtn.TextSize = 11
+		fBtn.Text = string.format("[%s] %s | HP: %d", prefix, item.Name, item.HP)
+
+		fBtn.MouseButton1Click:Connect(function()
+			if item.Object and item.Object.Parent then
+				local livePos = GetPositionFromFish(item.Object)
+				local char = Player.Character
+				local root = char and char:FindFirstChild("HumanoidRootPart")
+				if livePos and root then
+					pcall(function() Player:RequestStreamAroundAsync(livePos, 2) end)
+					root.CFrame = CFrame.new(livePos)
+				end
+			end
+		end)
+	end
+
+	LblHuntStatus.Text = string.format("Scan: Tìm thấy %d con cá", #fishList)
+	Scroll1.CanvasSize = UDim2.new(0, 0, 0, math.max(340, 290 + (#fishList * 40)))
+end)
+
 local function GetSurroundingFish(centerPos, radius)
 	local fFolder = Workspace:FindFirstChild("CatchableFishInfo")
 	if not fFolder then return {} end
@@ -1900,9 +1968,7 @@ local function StartMeleeFarmSequence()
 	end
 
 	ScriptStates.MeleeFarming = false
-	LblMainStatus.Text = "Ket thuc 90s! Dang Server Hop..."
-	task.wait(1)
-	ServerHop()
+	LblMainStatus.Text = "Hoàn thành chu kỳ săn cá!"
 end
 
 local currentSequenceIndex = 1
@@ -2002,147 +2068,7 @@ end
 
 CloseBtn.MouseButton1Click:Connect(UnloadScript)
 
-task.spawn(function()
-	PlayerModule.waitSaveLoaded(Player)
-	local warmupStart = tick()
-	local WARMUP_DURATION = 15
-
-	if not isScriptAlive then return end
-	LblMainStatus.Text = "Warmup: Dang di ban ca..."
-	if LblRebirthStatus then LblRebirthStatus.Text = "Di chuyen den cho ban ca..." end
-
-	local char = Player.Character or Player.CharacterAdded:Wait()
-	local root = char:WaitForChild("HumanoidRootPart")
-	local hum = char:WaitForChild("Humanoid")
-
-	pcall(function() Player:RequestStreamAroundAsync(SELL_CFRAME.Position, 2) end)
-	root.CFrame = SELL_CFRAME
-	task.wait(1.5)
-
-	if not isScriptAlive then return end
-	local sellPrompt = getSellPrompt()
-	if sellPrompt and fireproximityprompt then
-		fireproximityprompt(sellPrompt)
-	end
-	task.wait(1.5)
-
-	if not isScriptAlive then return end
-	LblMainStatus.Text = "Warmup: Di chuyen tai map (10s)..."
-	local moveStart = tick()
-	local moveDir = root.CFrame.LookVector
-	local moveConn = RunService.Heartbeat:Connect(function(dt)
-		if not isScriptAlive then return end
-		if hum then
-			hum:Move(Vector3.new(moveDir.X, 0, moveDir.Z).Unit, false)
-		end
-		root.CFrame = root.CFrame + (Vector3.new(moveDir.X, 0, moveDir.Z).Unit * (16 * dt))
-	end)
-
-	while (tick() - moveStart < 10) and isScriptAlive do
-		task.wait(0.1)
-	end
-
-	if moveConn then
-		moveConn:Disconnect()
-		moveConn = nil
-	end
-	if hum then
-		hum:Move(Vector3.zero, false)
-	end
-	task.wait(0.5)
-
-	if not isScriptAlive then return end
-	if ScriptStates.AutoBuyR7 then
-		LblMainStatus.Text = "Warmup: Kiem tra Red Tier..."
-		if LblRebirthStatus then LblRebirthStatus.Text = "Kiem tra do Red Tier (5k PS)..." end
-		CheckAndEquipRedTier()
-		task.wait(0.5)
-	end
-
-	if not isScriptAlive then return end
-
-	-- 1. Kiểm tra điều kiện Rebirth và số dư PScales hiện tại
-	local canRebirth = false
-	pcall(function()
-		canRebirth = RodUpgradeModule.canRebirth(Player)
-	end)
-	local currentPScales = getPScalesAmt()
-
-	-- =========================================================================
-	-- NHÁNH 1: ĐỦ ĐIỀU KIỆN REBIRTH VÀ ĐÃ ĐỦ TỪ 20.000 PSCALES TRỞ LÊN -> REBIRTH NGAY
-	-- =========================================================================
-	if canRebirth and currentPScales >= 20000 and ScriptStates.AutoRebirth20k and not isRebirthing then
-		if LblRebirthStatus then
-			LblRebirthStatus.Text = string.format("Đủ Rebirth! PS: %d. Tiến hành...", currentPScales)
-		end
-		LblMainStatus.Text = "Đang Rebirth & Setup..."
-		RunRebirthSequence()
-		task.wait(2)
-
-		if not isScriptAlive then return end
-		LblMainStatus.Text = "Rebirth xong! Đang Server Hop..."
-		ServerHop()
-		return
-	end
-
-	-- Chờ nốt thời gian Warmup nếu chưa đủ
-	while (tick() - warmupStart) < WARMUP_DURATION and isScriptAlive do
-		local timeLeft = math.ceil(WARMUP_DURATION - (tick() - warmupStart))
-		LblMainStatus.Text = "Warmup còn: " .. timeLeft .. "s..."
-		task.wait(1)
-	end
-
-	if not isScriptAlive then return end
-
-	-- =========================================================================
-	-- NHÁNH 2: ĐỦ ĐIỀU KIỆN REBIRTH NHƯNG CHƯA ĐỦ 20K PSCALES -> CẮM CÂU TẠI ICEBERG
-	-- =========================================================================
-	if canRebirth and currentPScales < 20000 then
-		local iceBerg = Locations[6] -- Bãi IceBerg
-		LblMainStatus.Text = "Đủ cá Rebirth! Cắm IceBerg cày 20k PS..."
-		if LblRebirthStatus then
-			LblRebirthStatus.Text = string.format("Thiếu PS (%d/20000). Cố định IceBerg", currentPScales)
-		end
-
-		InstantTP(iceBerg.Pos, iceBerg.Name, iceBerg.Bob)
-		task.wait(1)
-		setAutoFishState(true)
-
-		-- Vòng lặp: Cứ 5 phút (300s) kiểm tra lại PScales 1 lần
-		task.spawn(function()
-			while isScriptAlive do
-				task.wait(300)
-				local ps = getPScalesAmt()
-				if ps >= 20000 and not isRebirthing then
-					setAutoFishState(false)
-					LblMainStatus.Text = "Đã đủ 20k PScales! Rebirth ngay..."
-					RunRebirthSequence()
-					task.wait(2)
-					ServerHop()
-					break
-				else
-					if LblRebirthStatus then
-						LblRebirthStatus.Text = string.format("IceBerg Farm: %d/20000 PS", ps)
-					end
-				end
-			end
-		end)
-		return
-	end
-
-	-- =========================================================================
-	-- NHÁNH 3: CHƯA ĐỦ ĐIỀU KIỆN REBIRTH -> CHẠY AUTO TP SĂN CÁ THIẾU BÌNH THƯỜNG
-	-- =========================================================================
-	local smartIndexes, smartDetails = GetSmartFishingSequence()
-	CustomSequence = smartIndexes
-	updateSequenceUI()
-
-	currentSequenceIndex = 1
-	ScriptStates.AutoTPRunning = true
-	AutoTpBtn.Text = "AUTO TP (" .. #CustomSequence .. " BÃI): ON"
-	AutoTpBtn.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
-	LblMainStatus.Text = "Đang chạy Auto TP săn cá..."
-end)
+LblMainStatus.Text = "Sẵn sàng! Chọn tính năng để chạy."
 
 -- ==================== SĂN CÁ (GIANT AXE) + AUTO CLAIM + AUTO ROLL ====================
 local AutoClaimEnabled = true

@@ -76,11 +76,11 @@ MainFrame.ClipsDescendants = true
 
 local Title = Instance.new("TextLabel", MainFrame)
 Title.Size = UDim2.new(1, -75, 0, 40)
-Title.Text = "Meta Epiphany - Silly Seal [H: Ẩn/Hiện]"
+Title.Text = "Silly Seal [H:UI | M:Melee | P:Fish | B:Lake | R:Sell]"
 Title.TextColor3 = Color3.fromRGB(255, 215, 0)
 Title.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
 Title.Font = Enum.Font.GothamBold
-Title.TextSize = 15
+Title.TextSize = 13
 
 local MinBtn = Instance.new("TextButton", MainFrame)
 MinBtn.Size = UDim2.new(0, 35, 0, 40)
@@ -109,24 +109,34 @@ TabBar.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 TabBar.BorderSizePixel = 0
 
 local Tab1Btn = Instance.new("TextButton", TabBar)
-Tab1Btn.Size = UDim2.new(0.5, -2, 1, -4)
+Tab1Btn.Size = UDim2.new(1/3, -3, 1, -4)
 Tab1Btn.Position = UDim2.new(0, 2, 0, 2)
 Tab1Btn.Text = "CÂU CÁ"
-Tab1Btn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+Tab1Btn.BackgroundColor3 = Color3.fromRGB(55, 55, 70)
 Tab1Btn.TextColor3 = Color3.fromRGB(255, 215, 0)
 Tab1Btn.Font = Enum.Font.GothamBold
 Tab1Btn.TextSize = 12
 Tab1Btn.BorderSizePixel = 0
 
 local Tab2Btn = Instance.new("TextButton", TabBar)
-Tab2Btn.Size = UDim2.new(0.5, -2, 1, -4)
-Tab2Btn.Position = UDim2.new(0.5, 0, 0, 2)
+Tab2Btn.Size = UDim2.new(1/3, -2, 1, -4)
+Tab2Btn.Position = UDim2.new(1/3, 1, 0, 2)
 Tab2Btn.Text = "TIỆN ÍCH"
 Tab2Btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
 Tab2Btn.TextColor3 = Color3.fromRGB(180, 180, 180)
 Tab2Btn.Font = Enum.Font.GothamBold
 Tab2Btn.TextSize = 12
 Tab2Btn.BorderSizePixel = 0
+
+local Tab3Btn = Instance.new("TextButton", TabBar)
+Tab3Btn.Size = UDim2.new(1/3, -3, 1, -4)
+Tab3Btn.Position = UDim2.new(2/3, 1, 0, 2)
+Tab3Btn.Text = "FAVORITE"
+Tab3Btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+Tab3Btn.TextColor3 = Color3.fromRGB(180, 180, 180)
+Tab3Btn.Font = Enum.Font.GothamBold
+Tab3Btn.TextSize = 12
+Tab3Btn.BorderSizePixel = 0
 
 local Scroll1 = Instance.new("ScrollingFrame", MainFrame)
 Scroll1.Size = UDim2.new(1, 0, 1, -72)
@@ -184,8 +194,15 @@ UIList2Right.Padding = UDim.new(0, 6)
 UIList2Right.HorizontalAlignment = Enum.HorizontalAlignment.Center
 UIList2Right.SortOrder = Enum.SortOrder.LayoutOrder
 
+local Tab3Frame = Instance.new("Frame", MainFrame)
+Tab3Frame.Size = UDim2.new(1, 0, 1, -72)
+Tab3Frame.Position = UDim2.new(0, 0, 0, 72)
+Tab3Frame.BackgroundTransparency = 1
+Tab3Frame.Visible = false
+
 local toggleUiConn = UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if gameProcessed or not isScriptAlive then return end
+	if UserInputService:GetFocusedTextBox() then return end
 	if input.KeyCode == Enum.KeyCode.H then
 		gui.Enabled = not gui.Enabled
 	end
@@ -195,25 +212,25 @@ table.insert(scriptConnections, toggleUiConn)
 local currentActiveTab = 1
 local function SwitchTab(tabIndex)
 	currentActiveTab = tabIndex
-	if tabIndex == 1 then
-		Scroll1.Visible = true
-		Scroll2.Visible = false
-		Tab1Btn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
-		Tab1Btn.TextColor3 = Color3.fromRGB(255, 215, 0)
-		Tab2Btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
-		Tab2Btn.TextColor3 = Color3.fromRGB(180, 180, 180)
-	else
-		Scroll1.Visible = false
-		Scroll2.Visible = true
-		Tab2Btn.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
-		Tab2Btn.TextColor3 = Color3.fromRGB(255, 215, 0)
-		Tab1Btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
-		Tab1Btn.TextColor3 = Color3.fromRGB(180, 180, 180)
+	Scroll1.Visible = (tabIndex == 1)
+	Scroll2.Visible = (tabIndex == 2)
+	Tab3Frame.Visible = (tabIndex == 3)
+
+	local tabButtons = { Tab1Btn, Tab2Btn, Tab3Btn }
+	for idx, btn in ipairs(tabButtons) do
+		if idx == tabIndex then
+			btn.BackgroundColor3 = Color3.fromRGB(55, 55, 70)
+			btn.TextColor3 = Color3.fromRGB(255, 215, 0)
+		else
+			btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+			btn.TextColor3 = Color3.fromRGB(180, 180, 180)
+		end
 	end
 end
 
 Tab1Btn.MouseButton1Click:Connect(function() SwitchTab(1) end)
 Tab2Btn.MouseButton1Click:Connect(function() SwitchTab(2) end)
+Tab3Btn.MouseButton1Click:Connect(function() SwitchTab(3) end)
 
 local isMinimized = false
 MinBtn.MouseButton1Click:Connect(function()
@@ -224,6 +241,7 @@ MinBtn.MouseButton1Click:Connect(function()
 		TabBar.Visible = false
 		Scroll1.Visible = false
 		Scroll2.Visible = false
+		Tab3Frame.Visible = false
 	else
 		MainFrame.Size = UDim2.new(0, 560, 0, 450)
 		MinBtn.Text = "-"
@@ -247,7 +265,7 @@ CreateHeader("--- CÂU CÁ CHÍNH ---", Scroll1Left)
 
 local BtnAutoFish = Instance.new("TextButton", Scroll1Left)
 BtnAutoFish.Size = UDim2.new(0.95, 0, 0, 38)
-BtnAutoFish.Text = "AUTO FISH: OFF"
+BtnAutoFish.Text = "AUTO FISH [P]: OFF"
 BtnAutoFish.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 BtnAutoFish.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnAutoFish.Font = Enum.Font.GothamBold
@@ -286,7 +304,7 @@ CreateHeader("--- SĂN CÁ (GIANT AXE) ---", Scroll1Right)
 
 local BtnMeleeFarm = Instance.new("TextButton", Scroll1Right)
 BtnMeleeFarm.Size = UDim2.new(0.95, 0, 0, 38)
-BtnMeleeFarm.Text = "MELEE FARM (GIANT AXE): OFF"
+BtnMeleeFarm.Text = "MELEE FARM [M]: OFF"
 BtnMeleeFarm.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 BtnMeleeFarm.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnMeleeFarm.Font = Enum.Font.GothamBold
@@ -369,6 +387,8 @@ local ScriptStates = {
 	BonusGameDisabled = false,
 	AutoTPRunning = false,
 	AutoSellTP = false,
+	AutoFavorite = true,
+	AutoClaim = true,
 	LiteGraphics = false,
 	AutoForage = false,
 	AutoCheese = false,
@@ -592,7 +612,7 @@ CreateHeader("--- AUTO SELL ---", Scroll2Left)
 
 local BtnSellNow = Instance.new("TextButton", Scroll2Left)
 BtnSellNow.Size = UDim2.new(0.95, 0, 0, 35)
-BtnSellNow.Text = "SELL NOW"
+BtnSellNow.Text = "SELL NOW [R]"
 BtnSellNow.BackgroundColor3 = Color3.fromRGB(255, 140, 0)
 BtnSellNow.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnSellNow.Font = Enum.Font.GothamBold
@@ -600,11 +620,11 @@ BtnSellNow.TextSize = 13
 
 local BtnAutoSellTp = Instance.new("TextButton", Scroll2Left)
 BtnAutoSellTp.Size = UDim2.new(0.95, 0, 0, 35)
-BtnAutoSellTp.Text = "AUTOSELL TELEPORT: OFF"
+BtnAutoSellTp.Text = "AUTOSELL TP (60/60): OFF"
 BtnAutoSellTp.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 BtnAutoSellTp.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnAutoSellTp.Font = Enum.Font.GothamBold
-BtnAutoSellTp.TextSize = 13
+BtnAutoSellTp.TextSize = 12
 
 CreateHeader("--- TELEPORT ---", Scroll2Right)
 
@@ -989,6 +1009,7 @@ local function InstantTP(targetCFrame, locName, targetBobCF)
 	local char = Player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if root then
+		pcall(function() Player:RequestStreamAroundAsync(targetCFrame.Position, 2) end)
 		root.CFrame = targetCFrame
 		if targetBobCF then
 			task.wait(0.1)
@@ -1041,7 +1062,7 @@ for i, loc in ipairs(Locations) do
 	local TpBtn = Instance.new("TextButton", RowFrame)
 	TpBtn.Size = UDim2.new(1, -40, 1, 0)
 	TpBtn.Position = UDim2.new(0, 40, 0, 0)
-	TpBtn.Text = loc.Name
+	TpBtn.Text = (loc.Name == "Lake") and "Lake [B]" or loc.Name
 	TpBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
 	TpBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 	TpBtn.Font = Enum.Font.GothamSemibold
@@ -1065,11 +1086,11 @@ end
 local function setAutoFishState(enable)
 	ScriptStates.AutoFish = enable
 	if enable then
-		BtnAutoFish.Text = "AUTO FISH: ON"
+		BtnAutoFish.Text = "AUTO FISH [P]: ON"
 		BtnAutoFish.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
 		MaximizeZoom()
 	else
-		BtnAutoFish.Text = "AUTO FISH: OFF"
+		BtnAutoFish.Text = "AUTO FISH [P]: OFF"
 		BtnAutoFish.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 		isPlayingBonusGame = false
 		if isHoldingMouse then
@@ -1120,10 +1141,120 @@ BtnBonus.MouseButton1Click:Connect(function()
 	end
 end)
 
-local SELL_THRESHOLD = 40
-local RARE_FISH_LIST = {"Killer Whale", "Giant Squid", "Humpback Whale", "Megalodon", "Blue Crab", "Ranchu"}
+local SELL_THRESHOLD = 60
+local DEFAULT_RARE_FISH = {"Killer Whale", "Giant Squid", "Humpback Whale", "Megalodon", "Blue Crab", "Ranchu"}
 local SELL_CFRAME = CFrame.new(504.400482, 147.999954, 66.8398056, 0.999999642, 5.77697854e-08, -0.000814561849, -5.77698067e-08, 1, 3.86442689e-16, 0.000814561849, 4.70566953e-11, 0.999999642)
-local ProcessedFish = {}
+local FAV_CONFIG_FILE = "MetaEpiphany_SillySeal_Favorite.json"
+local ProcessedFish = setmetatable({}, {__mode = "k"})
+
+local AllFishLookup = {}
+local AllFishList = {}
+
+local function BuildAllFishCatalog()
+	local seen = {}
+	pcall(function()
+		if save and save.perm and type(save.perm.fishUnlocks) == "table" then
+			for _, item in ipairs(save.perm.fishUnlocks) do
+				if type(item) == "table" and type(item.name) == "string" and not seen[item.name] then
+					local rarity = 1
+					pcall(function()
+						local fData = FishModule.getFishData(item.name)
+						if fData and tonumber(fData.rarity) then
+							rarity = tonumber(fData.rarity)
+						end
+					end)
+					seen[item.name] = rarity
+				end
+			end
+		end
+	end)
+	for fishName in pairs(FishPoolMap) do
+		if not seen[fishName] then
+			local rarity = 1
+			pcall(function()
+				local fData = FishModule.getFishData(fishName)
+				if fData and tonumber(fData.rarity) then
+					rarity = tonumber(fData.rarity)
+				end
+			end)
+			seen[fishName] = rarity
+		end
+	end
+	for fishName, rarity in pairs(seen) do
+		AllFishLookup[fishName] = rarity
+		table.insert(AllFishList, { Name = fishName, Rarity = rarity })
+	end
+	table.sort(AllFishList, function(a, b)
+		if a.Rarity ~= b.Rarity then
+			return a.Rarity > b.Rarity
+		end
+		return a.Name < b.Name
+	end)
+end
+BuildAllFishCatalog()
+
+local FavoriteFishMap = {}
+for _, fishName in ipairs(DEFAULT_RARE_FISH) do
+	FavoriteFishMap[fishName] = true
+end
+
+local function SaveFavoriteConfig()
+	pcall(function()
+		if type(writefile) ~= "function" then return end
+		local selected = {}
+		for fishName, enabled in pairs(FavoriteFishMap) do
+			if enabled then
+				table.insert(selected, fishName)
+			end
+		end
+		table.sort(selected)
+		local payload = HttpService:JSONEncode({
+			AutoFavorite = ScriptStates.AutoFavorite,
+			Selected = selected
+		})
+		writefile(FAV_CONFIG_FILE, payload)
+	end)
+end
+
+local function LoadFavoriteConfig()
+	pcall(function()
+		if type(isfile) ~= "function" or type(readfile) ~= "function" then return end
+		if not isfile(FAV_CONFIG_FILE) then return end
+		local raw = readfile(FAV_CONFIG_FILE)
+		local decoded = HttpService:JSONDecode(raw)
+		if type(decoded) == "table" then
+			if type(decoded.AutoFavorite) == "boolean" then
+				ScriptStates.AutoFavorite = decoded.AutoFavorite
+			end
+			if type(decoded.Selected) == "table" then
+				FavoriteFishMap = {}
+				for _, fishName in ipairs(decoded.Selected) do
+					if type(fishName) == "string" then
+						FavoriteFishMap[fishName] = true
+					end
+				end
+			end
+		end
+	end)
+end
+LoadFavoriteConfig()
+
+local function getFavoriteSelectedCount()
+	local n = 0
+	for _, enabled in pairs(FavoriteFishMap) do
+		if enabled then n = n + 1 end
+	end
+	return n
+end
+
+local function getRarityColor(rarity)
+	if rarity >= 7 then return Color3.fromRGB(255, 215, 0)
+	elseif rarity == 6 then return Color3.fromRGB(255, 110, 90)
+	elseif rarity == 5 then return Color3.fromRGB(200, 120, 255)
+	elseif rarity == 4 then return Color3.fromRGB(90, 200, 255)
+	elseif rarity == 3 then return Color3.fromRGB(120, 235, 140)
+	else return Color3.fromRGB(210, 210, 210) end
+end
 
 local function GetFavoriteRemote()
 	local remote = ReplicatedStorage:FindFirstChild("FavoritedFish", true)
@@ -1132,18 +1263,102 @@ local function GetFavoriteRemote()
 end
 local FavRemote = GetFavoriteRemote()
 
+local function getWeaponNameSet()
+	local set = {
+		["Fishing Rod"] = true,
+		["Giant Axe"] = true,
+		["Pillow"] = true
+	}
+	pcall(function()
+		local h = save and (save.Hunting or (save.Data and save.Data.Hunting))
+		if h and type(h.Weapons) == "table" then
+			for _, w in pairs(h.Weapons) do
+				if type(w) == "table" and type(w.name) == "string" then
+					set[w.name] = true
+				end
+			end
+		end
+	end)
+	return set
+end
+
+local function getBaseFishName(tool, weaponSet)
+	if not tool or not tool:IsA("Tool") then return nil end
+	local rawName = tool.Name
+	if weaponSet and weaponSet[rawName] then return nil end
+
+	local okData, fData = pcall(FishModule.getFishData, rawName)
+	if okData and fData then return rawName end
+	if AllFishLookup[rawName] then return rawName end
+
+	local cleaned = rawName:gsub("%s*%b()$", ""):gsub("%s*%b[]$", ""):gsub("^%s+", ""):gsub("%s+$", "")
+	if cleaned ~= rawName and cleaned ~= "" then
+		local okClean, cData = pcall(FishModule.getFishData, cleaned)
+		if okClean and cData then return cleaned end
+		if AllFishLookup[cleaned] then return cleaned end
+	end
+
+	local attrFish = tool:GetAttribute("FishName") or tool:GetAttribute("Fish")
+	if type(attrFish) == "string" and attrFish ~= "" then
+		return attrFish
+	end
+
+	local lowerRaw = rawName:lower()
+	if lowerRaw:find("rod") or lowerRaw:find("axe") or lowerRaw:find("pillow") or lowerRaw:find("reel") then
+		return nil
+	end
+
+	local bestMatch = nil
+	for fishName in pairs(AllFishLookup) do
+		local escaped = fishName:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1")
+		if rawName:find("%f[%a]" .. escaped .. "%f[%A]") then
+			if not bestMatch or #fishName > #bestMatch then
+				bestMatch = fishName
+			end
+		end
+	end
+	return bestMatch
+end
+
+local function isFishAlreadyFavorited(tool, baseName)
+	if not tool then return false end
+	if ProcessedFish[tool] then return true end
+	if tool:GetAttribute("Favorited") == true or tool:GetAttribute("IsFavorited") == true or tool:GetAttribute("Favorite") == true then
+		return true
+	end
+	local favVal = tool:FindFirstChild("Favorited") or tool:FindFirstChild("IsFavorited") or tool:FindFirstChild("Favorite")
+	if favVal and favVal:IsA("BoolValue") and favVal.Value then
+		return true
+	end
+	if ScriptStates.AutoFavorite and baseName and FavoriteFishMap[baseName] then
+		return true
+	end
+	return false
+end
+
 local function AutoLockRareFish()
+	if not ScriptStates.AutoFavorite then return end
+	if not FavRemote then FavRemote = GetFavoriteRemote() end
 	if not FavRemote then return end
+
+	local weaponSet = getWeaponNameSet()
 	local backpack = Player:FindFirstChild("Backpack")
 	local char = Player.Character
 	local allItems = {}
-	if backpack then for _, v in pairs(backpack:GetChildren()) do table.insert(allItems, v) end end
-	if char then
-		local tool = char:FindFirstChildWhichIsA("Tool")
-		if tool then table.insert(allItems, tool) end
+	if backpack then
+		for _, v in ipairs(backpack:GetChildren()) do
+			if v:IsA("Tool") then table.insert(allItems, v) end
+		end
 	end
-	for _, item in pairs(allItems) do
-		if table.find(RARE_FISH_LIST, item.Name) then
+	if char then
+		for _, v in ipairs(char:GetChildren()) do
+			if v:IsA("Tool") then table.insert(allItems, v) end
+		end
+	end
+
+	for _, item in ipairs(allItems) do
+		local baseName = getBaseFishName(item, weaponSet)
+		if (baseName and FavoriteFishMap[baseName]) or FavoriteFishMap[item.Name] then
 			if not ProcessedFish[item] then
 				pcall(function() FavRemote:FireServer(item, true) end)
 				ProcessedFish[item] = true
@@ -1152,17 +1367,220 @@ local function AutoLockRareFish()
 	end
 end
 
-local function getFishCount()
+-- ==================== TAB 3: FAVORITE UI ====================
+do
+local BtnAutoFavorite = Instance.new("TextButton", Tab3Frame)
+BtnAutoFavorite.Size = UDim2.new(1, -16, 0, 34)
+BtnAutoFavorite.Position = UDim2.new(0, 8, 0, 6)
+BtnAutoFavorite.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnAutoFavorite.Font = Enum.Font.GothamBold
+BtnAutoFavorite.TextSize = 13
+BtnAutoFavorite.BorderSizePixel = 0
+
+local FavControlsBar = Instance.new("Frame", Tab3Frame)
+FavControlsBar.Size = UDim2.new(1, -16, 0, 28)
+FavControlsBar.Position = UDim2.new(0, 8, 0, 46)
+FavControlsBar.BackgroundTransparency = 1
+
+local InputFavSearch = Instance.new("TextBox", FavControlsBar)
+InputFavSearch.Size = UDim2.new(0.46, -4, 1, 0)
+InputFavSearch.Position = UDim2.new(0, 0, 0, 0)
+InputFavSearch.PlaceholderText = "Tìm tên cá..."
+InputFavSearch.Text = ""
+InputFavSearch.ClearTextOnFocus = false
+InputFavSearch.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+InputFavSearch.TextColor3 = Color3.fromRGB(255, 255, 255)
+InputFavSearch.Font = Enum.Font.Gotham
+InputFavSearch.TextSize = 12
+InputFavSearch.BorderSizePixel = 0
+
+local BtnFavDefault = Instance.new("TextButton", FavControlsBar)
+BtnFavDefault.Size = UDim2.new(0.20, -4, 1, 0)
+BtnFavDefault.Position = UDim2.new(0.46, 2, 0, 0)
+BtnFavDefault.Text = "Mặc định"
+BtnFavDefault.BackgroundColor3 = Color3.fromRGB(160, 120, 20)
+BtnFavDefault.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnFavDefault.Font = Enum.Font.GothamBold
+BtnFavDefault.TextSize = 11
+BtnFavDefault.BorderSizePixel = 0
+
+local BtnFavR6Plus = Instance.new("TextButton", FavControlsBar)
+BtnFavR6Plus.Size = UDim2.new(0.17, -4, 1, 0)
+BtnFavR6Plus.Position = UDim2.new(0.66, 2, 0, 0)
+BtnFavR6Plus.Text = "Chọn R6+"
+BtnFavR6Plus.BackgroundColor3 = Color3.fromRGB(140, 60, 180)
+BtnFavR6Plus.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnFavR6Plus.Font = Enum.Font.GothamBold
+BtnFavR6Plus.TextSize = 11
+BtnFavR6Plus.BorderSizePixel = 0
+
+local BtnFavClear = Instance.new("TextButton", FavControlsBar)
+BtnFavClear.Size = UDim2.new(0.17, -2, 1, 0)
+BtnFavClear.Position = UDim2.new(0.83, 2, 0, 0)
+BtnFavClear.Text = "Bỏ hết"
+BtnFavClear.BackgroundColor3 = Color3.fromRGB(150, 45, 45)
+BtnFavClear.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnFavClear.Font = Enum.Font.GothamBold
+BtnFavClear.TextSize = 11
+BtnFavClear.BorderSizePixel = 0
+
+local FavScroll = Instance.new("ScrollingFrame", Tab3Frame)
+FavScroll.Size = UDim2.new(1, -12, 1, -86)
+FavScroll.Position = UDim2.new(0, 6, 0, 80)
+FavScroll.BackgroundTransparency = 1
+FavScroll.ScrollBarThickness = 6
+FavScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+
+local FavGrid = Instance.new("UIGridLayout", FavScroll)
+FavGrid.CellSize = UDim2.new(0.5, -8, 0, 30)
+FavGrid.CellPadding = UDim2.new(0, 6, 0, 5)
+FavGrid.SortOrder = Enum.SortOrder.LayoutOrder
+
+local favGridConn = FavGrid:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	FavScroll.CanvasSize = UDim2.new(0, 0, 0, FavGrid.AbsoluteContentSize.Y + 10)
+end)
+table.insert(scriptConnections, favGridConn)
+
+local FavFishButtons = {}
+
+local function RefreshAutoFavoriteHeader()
+	local cnt = getFavoriteSelectedCount()
+	if ScriptStates.AutoFavorite then
+		BtnAutoFavorite.Text = string.format("AUTO FAVORITE: ON (%d con đã chọn)", cnt)
+		BtnAutoFavorite.BackgroundColor3 = Color3.fromRGB(50, 180, 50)
+	else
+		BtnAutoFavorite.Text = string.format("AUTO FAVORITE: OFF (%d con đã chọn)", cnt)
+		BtnAutoFavorite.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+	end
+end
+
+local function UpdateFavFishBtnVisual(entry)
+	local selected = FavoriteFishMap[entry.Name] == true
+	entry.Btn.BackgroundColor3 = selected and Color3.fromRGB(35, 95, 45) or Color3.fromRGB(35, 35, 35)
+	entry.Btn.Text = string.format("%s [*%d] %s", selected and "☑" or "☐", entry.Rarity, entry.Name)
+	entry.Btn.TextColor3 = selected and Color3.fromRGB(255, 255, 255) or getRarityColor(entry.Rarity)
+end
+
+for idx, fishInfo in ipairs(AllFishList) do
+	local fBtn = Instance.new("TextButton", FavScroll)
+	fBtn.Name = "FavFish_" .. fishInfo.Name
+	fBtn.LayoutOrder = idx
+	fBtn.Font = Enum.Font.GothamSemibold
+	fBtn.TextSize = 11
+	fBtn.TextXAlignment = Enum.TextXAlignment.Left
+	fBtn.BorderSizePixel = 0
+
+	local pad = Instance.new("UIPadding", fBtn)
+	pad.PaddingLeft = UDim.new(0, 8)
+
+	local entry = { Name = fishInfo.Name, Rarity = fishInfo.Rarity, Btn = fBtn }
+	UpdateFavFishBtnVisual(entry)
+	table.insert(FavFishButtons, entry)
+
+	fBtn.MouseButton1Click:Connect(function()
+		FavoriteFishMap[fishInfo.Name] = not FavoriteFishMap[fishInfo.Name]
+		UpdateFavFishBtnVisual(entry)
+		RefreshAutoFavoriteHeader()
+		SaveFavoriteConfig()
+		if ScriptStates.AutoFavorite and FavoriteFishMap[fishInfo.Name] then
+			task.spawn(AutoLockRareFish)
+		end
+	end)
+end
+
+RefreshAutoFavoriteHeader()
+
+BtnAutoFavorite.MouseButton1Click:Connect(function()
+	ScriptStates.AutoFavorite = not ScriptStates.AutoFavorite
+	RefreshAutoFavoriteHeader()
+	SaveFavoriteConfig()
+	if ScriptStates.AutoFavorite then
+		task.spawn(AutoLockRareFish)
+	end
+end)
+
+BtnFavDefault.MouseButton1Click:Connect(function()
+	FavoriteFishMap = {}
+	for _, fishName in ipairs(DEFAULT_RARE_FISH) do
+		FavoriteFishMap[fishName] = true
+	end
+	for _, entry in ipairs(FavFishButtons) do
+		UpdateFavFishBtnVisual(entry)
+	end
+	RefreshAutoFavoriteHeader()
+	SaveFavoriteConfig()
+	if ScriptStates.AutoFavorite then
+		task.spawn(AutoLockRareFish)
+	end
+end)
+
+BtnFavR6Plus.MouseButton1Click:Connect(function()
+	for _, entry in ipairs(FavFishButtons) do
+		if entry.Rarity >= 6 then
+			FavoriteFishMap[entry.Name] = true
+			UpdateFavFishBtnVisual(entry)
+		end
+	end
+	RefreshAutoFavoriteHeader()
+	SaveFavoriteConfig()
+	if ScriptStates.AutoFavorite then
+		task.spawn(AutoLockRareFish)
+	end
+end)
+
+BtnFavClear.MouseButton1Click:Connect(function()
+	FavoriteFishMap = {}
+	for _, entry in ipairs(FavFishButtons) do
+		UpdateFavFishBtnVisual(entry)
+	end
+	RefreshAutoFavoriteHeader()
+	SaveFavoriteConfig()
+end)
+
+local favSearchConn = InputFavSearch:GetPropertyChangedSignal("Text"):Connect(function()
+	local query = InputFavSearch.Text:lower():gsub("^%s+", ""):gsub("%s+$", "")
+	for _, entry in ipairs(FavFishButtons) do
+		if query == "" then
+			entry.Btn.Visible = true
+		else
+			entry.Btn.Visible = entry.Name:lower():find(query, 1, true) ~= nil
+		end
+	end
+	FavScroll.CanvasSize = UDim2.new(0, 0, 0, FavGrid.AbsoluteContentSize.Y + 10)
+end)
+table.insert(scriptConnections, favSearchConn)
+end
+
+local function getFishCounts()
+	local weaponSet = getWeaponNameSet()
 	local backpack = Player:FindFirstChild("Backpack")
-	local count = 0
-	if backpack then
-		for _, item in pairs(backpack:GetChildren()) do
-			if item:IsA("Tool") and item.Name ~= "Fishing Rod" then
-				if not table.find(RARE_FISH_LIST, item.Name) then count = count + 1 end
+	local char = Player.Character
+	local totalFish = 0
+	local sellableFish = 0
+
+	local function scanContainer(container)
+		if not container then return end
+		for _, item in ipairs(container:GetChildren()) do
+			if item:IsA("Tool") then
+				local baseName = getBaseFishName(item, weaponSet)
+				if baseName then
+					totalFish = totalFish + 1
+					if not isFishAlreadyFavorited(item, baseName) then
+						sellableFish = sellableFish + 1
+					end
+				end
 			end
 		end
 	end
-	return count
+
+	scanContainer(backpack)
+	scanContainer(char)
+	return totalFish, sellableFish
+end
+
+local function getFishCount()
+	local totalFish = getFishCounts()
+	return totalFish
 end
 
 local function getSellPrompt()
@@ -1172,27 +1590,88 @@ local function getSellPrompt()
 	return nil
 end
 
+local isSelling = false
+
 local function executeSellLogic(requireTeleport)
+	if isSelling then return end
 	local char = Player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if not root then return end
 
+	isSelling = true
+	local wasAutoFish = ScriptStates.AutoFish
+	local wasMelee = ScriptStates.MeleeFarming
 	local oldPos = root.CFrame
+
 	pcall(function()
-		if requireTeleport then
-			root.CFrame = SELL_CFRAME
-			task.wait(1)
+		if ScriptStates.AutoFavorite then
+			AutoLockRareFish()
+			task.wait(0.25)
 		end
+
+		if wasAutoFish then
+			ScriptStates.AutoFish = false
+			forceStopFishing()
+			if isHoldingMouse then
+				VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+				isHoldingMouse = false
+			end
+		end
+		if wasMelee then
+			ScriptStates.MeleeFarming = false
+		end
+
+		if LblMainStatus then LblMainStatus.Text = "Đang đi bán cá..." end
+
+		if requireTeleport then
+			pcall(function() Player:RequestStreamAroundAsync(SELL_CFRAME.Position, 2) end)
+			root.CFrame = SELL_CFRAME
+			task.wait(0.6)
+		end
+
 		local sellPrompt = getSellPrompt()
+		local waitStart = tick()
+		while not sellPrompt and (tick() - waitStart < 1.8) and isScriptAlive do
+			task.wait(0.15)
+			sellPrompt = getSellPrompt()
+		end
+
 		if sellPrompt and fireproximityprompt then
 			fireproximityprompt(sellPrompt)
+			task.wait(0.75)
+			local _, remainingSellable = getFishCounts()
+			if remainingSellable > 0 and isScriptAlive then
+				sellPrompt = getSellPrompt()
+				if sellPrompt then
+					fireproximityprompt(sellPrompt)
+					task.wait(0.6)
+				end
+			end
 		end
-		if requireTeleport then
-			task.wait(2)
-			root.CFrame = oldPos
-			task.wait(1)
+
+		if requireTeleport and isScriptAlive then
+			task.wait(0.4)
+			pcall(function() Player:RequestStreamAroundAsync(oldPos.Position, 2) end)
+			local liveChar = Player.Character
+			local liveRoot = liveChar and liveChar:FindFirstChild("HumanoidRootPart")
+			if liveRoot then
+				liveRoot.CFrame = oldPos
+			end
+			task.wait(0.4)
+		end
+
+		if isScriptAlive then
+			if wasMelee then
+				ScriptStates.MeleeFarming = true
+			end
+			if wasAutoFish then
+				setAutoFishState(true)
+			end
+			if LblMainStatus then LblMainStatus.Text = "Đã bán cá & quay lại!" end
 		end
 	end)
+
+	isSelling = false
 end
 
 local function applyBonusCollisions()
@@ -1274,24 +1753,59 @@ task.spawn(function()
 	end
 end)
 
+local function RefreshAutoSellButtonText(totalFish)
+	local count = totalFish
+	if count == nil then
+		count = getFishCount()
+	end
+	if ScriptStates.AutoSellTP then
+		BtnAutoSellTp.Text = string.format("AUTOSELL TP (60/60): ON [%d/%d]", count, SELL_THRESHOLD)
+		BtnAutoSellTp.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+	else
+		BtnAutoSellTp.Text = string.format("AUTOSELL TP (60/60): OFF [%d/%d]", count, SELL_THRESHOLD)
+		BtnAutoSellTp.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+	end
+end
+
 BtnSellNow.MouseButton1Click:Connect(function()
-	executeSellLogic(true)
+	task.spawn(function()
+		executeSellLogic(true)
+	end)
 end)
 
 BtnAutoSellTp.MouseButton1Click:Connect(function()
 	ScriptStates.AutoSellTP = not ScriptStates.AutoSellTP
-	if ScriptStates.AutoSellTP then
-		BtnAutoSellTp.Text = "AUTOSELL TELEPORT: ON"
-		BtnAutoSellTp.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
-	else
-		BtnAutoSellTp.Text = "AUTOSELL TELEPORT: OFF"
-		BtnAutoSellTp.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+	RefreshAutoSellButtonText()
+end)
+
+RefreshAutoSellButtonText()
+
+task.spawn(function()
+	while isScriptAlive and task.wait(2) do
+		if ScriptStates.AutoFavorite then
+			AutoLockRareFish()
+		end
 	end
 end)
 
 task.spawn(function()
-	while isScriptAlive and task.wait(2) do
-		AutoLockRareFish()
+	local lastAutoSellTime = 0
+	while isScriptAlive do
+		task.wait(1.5)
+		local totalFish, sellableFish = getFishCounts()
+		RefreshAutoSellButtonText(totalFish)
+
+		if ScriptStates.AutoSellTP and not isSelling and not isRebirthing then
+			local fishingUI = playerGui:FindFirstChild("FishingGameUI")
+			local inMinigame = (fishingUI and fishingUI.Enabled) or isPlayingBonusGame or checkBonusActive()
+			if not inMinigame and totalFish >= SELL_THRESHOLD and sellableFish > 0 and (tick() - lastAutoSellTime) >= 8 then
+				lastAutoSellTime = tick()
+				if LblMainStatus then
+					LblMainStatus.Text = string.format("Bag đầy (%d/%d) -> Auto Sell...", totalFish, SELL_THRESHOLD)
+				end
+				executeSellLogic(true)
+			end
+		end
 	end
 end)
 
@@ -1585,13 +2099,6 @@ task.spawn(function()
 	end
 end)
 
-local f1Conn = UserInputService.InputBegan:Connect(function(input, gpe)
-	if not isScriptAlive then return end
-	if not gpe and input.KeyCode == Enum.KeyCode.F1 then
-		TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, Player)
-	end
-end)
-table.insert(scriptConnections, f1Conn)
 
 local function RevealFishdex()
 	for _, label in ipairs(playerGui:GetDescendants()) do
@@ -1772,35 +2279,6 @@ local function GetSurroundingFish(centerPos, radius)
 	return surrounding
 end
 
-local ClaimedFish = setmetatable({}, {__mode = "k"})
-
-task.spawn(function()
-	while isScriptAlive do
-		task.wait(0.15)
-		if ScriptStates.MeleeFarming then
-			local fFolder = Workspace:FindFirstChild("CatchableFishInfo")
-			if fFolder then
-				for _, fish in ipairs(fFolder:GetChildren()) do
-					local hp = fish:FindFirstChild("Health")
-					if hp and hp.Value <= 0 and not ClaimedFish[fish] then
-						ClaimedFish[fish] = true
-						task.spawn(function()
-							if releaseRemote then pcall(function() releaseRemote:FireServer(fish) end) end
-							task.wait(0.08)
-							if claimRemote then pcall(function() claimRemote:FireServer(fish) end) end
-							task.wait(0.15)
-							local realFish = Workspace:FindFirstChild(fish.Name)
-							if realFish and realFish:IsA("Model") and realFish ~= fish then
-								pcall(function() realFish:Destroy() end)
-							end
-							pcall(function() fish:Destroy() end)
-						end)
-					end
-				end
-			end
-		end
-	end
-end)
 
 task.spawn(function()
 	local comboStep = 1
@@ -2071,34 +2549,39 @@ CloseBtn.MouseButton1Click:Connect(UnloadScript)
 LblMainStatus.Text = "Sẵn sàng! Chọn tính năng để chạy."
 
 -- ==================== SĂN CÁ (GIANT AXE) + AUTO CLAIM + AUTO ROLL ====================
-local AutoClaimEnabled = true
 local AutoRollEnabled = false
 local ClaimedFishSet = setmetatable({}, {__mode = "k"})
-local _releaseRemote = ReplicatedStorage:FindFirstChild("ReleaseOwnership", true)
-local _claimRemote = ReplicatedStorage:FindFirstChild("ClaimFish", true)
+local _releaseRemote = releaseRemote or ReplicatedStorage:FindFirstChild("ReleaseOwnership", true)
+local _claimRemote = claimRemote or ReplicatedStorage:FindFirstChild("ClaimFish", true)
 
-BtnMeleeFarm.MouseButton1Click:Connect(function()
-	ScriptStates.MeleeFarming = not ScriptStates.MeleeFarming
-	BtnMeleeFarm.Text = ScriptStates.MeleeFarming and "MELEE FARM (GIANT AXE): ON" or "MELEE FARM (GIANT AXE): OFF"
-	BtnMeleeFarm.BackgroundColor3 = ScriptStates.MeleeFarming and Color3.fromRGB(50, 200, 50) or Color3.fromRGB(200, 50, 50)
-	if ScriptStates.MeleeFarming then
+local function setMeleeFarmState(enable)
+	ScriptStates.MeleeFarming = enable
+	BtnMeleeFarm.Text = enable and "MELEE FARM [M]: ON" or "MELEE FARM [M]: OFF"
+	BtnMeleeFarm.BackgroundColor3 = enable and Color3.fromRGB(50, 200, 50) or Color3.fromRGB(200, 50, 50)
+	if enable then
 		LblHuntStatus.Text = "Melee Farm: ON (Giant Axe)"
+		if LblMainStatus then LblMainStatus.Text = "Melee Farm [M]: ON" end
 		pcall(EnsureWeaponEquipped)
 	else
 		LblHuntStatus.Text = "Melee Farm: OFF"
+		if LblMainStatus then LblMainStatus.Text = "Melee Farm [M]: OFF" end
 	end
+end
+
+BtnMeleeFarm.MouseButton1Click:Connect(function()
+	setMeleeFarmState(not ScriptStates.MeleeFarming)
 end)
 
 BtnAutoClaim.MouseButton1Click:Connect(function()
-	AutoClaimEnabled = not AutoClaimEnabled
-	BtnAutoClaim.Text = AutoClaimEnabled and "AUTO CLAIM CÁ: ON" or "AUTO CLAIM CÁ: OFF"
-	BtnAutoClaim.BackgroundColor3 = AutoClaimEnabled and Color3.fromRGB(50, 200, 50) or Color3.fromRGB(200, 50, 50)
+	ScriptStates.AutoClaim = not ScriptStates.AutoClaim
+	BtnAutoClaim.Text = ScriptStates.AutoClaim and "AUTO CLAIM CÁ: ON" or "AUTO CLAIM CÁ: OFF"
+	BtnAutoClaim.BackgroundColor3 = ScriptStates.AutoClaim and Color3.fromRGB(50, 200, 50) or Color3.fromRGB(200, 50, 50)
 end)
 
 task.spawn(function()
 	while isScriptAlive do
 		task.wait(0.15)
-		if AutoClaimEnabled then
+		if ScriptStates.AutoClaim then
 			local fFolder = Workspace:FindFirstChild("CatchableFishInfo")
 			if fFolder then
 				for _, fish in ipairs(fFolder:GetChildren()) do
@@ -2122,6 +2605,51 @@ task.spawn(function()
 		end
 	end
 end)
+
+-- ==================== HOTKEYS (M, P, B, R, F1) ====================
+local isTeleportingLake = false
+local function teleportToLake()
+	if isTeleportingLake then return end
+	isTeleportingLake = true
+	pcall(function()
+		local lakeLoc = nil
+		for _, loc in ipairs(Locations) do
+			if loc.Name == "Lake" then
+				lakeLoc = loc
+				break
+			end
+		end
+		if lakeLoc then
+			if LblMainStatus then LblMainStatus.Text = "Đang TP về Lake [B]..." end
+			InstantTP(lakeLoc.Pos, lakeLoc.Name, lakeLoc.Bob)
+			if LblMainStatus then LblMainStatus.Text = "TP: Lake [B]" end
+		end
+	end)
+	isTeleportingLake = false
+end
+
+local hotkeysConn = UserInputService.InputBegan:Connect(function(input, gpe)
+	if gpe or not isScriptAlive then return end
+	if UserInputService:GetFocusedTextBox() then return end
+
+	if input.KeyCode == Enum.KeyCode.F1 then
+		TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, Player)
+	elseif input.KeyCode == Enum.KeyCode.M then
+		setMeleeFarmState(not ScriptStates.MeleeFarming)
+	elseif input.KeyCode == Enum.KeyCode.P then
+		setAutoFishState(not ScriptStates.AutoFish)
+		if LblMainStatus then
+			LblMainStatus.Text = ScriptStates.AutoFish and "Auto Fish [P]: ON" or "Auto Fish [P]: OFF"
+		end
+	elseif input.KeyCode == Enum.KeyCode.B then
+		task.spawn(teleportToLake)
+	elseif input.KeyCode == Enum.KeyCode.R then
+		task.spawn(function()
+			executeSellLogic(true)
+		end)
+	end
+end)
+table.insert(scriptConnections, hotkeysConn)
 
 BtnAutoRoll.MouseButton1Click:Connect(function()
 	AutoRollEnabled = not AutoRollEnabled

@@ -2948,8 +2948,19 @@ task.spawn(function()
 			continue
 		end
 
-		-- 2. Tự nâng cấp đồ / Charm nếu đủ PScales
-		pcall(CheckAndEquipRedTier)
+		-- 2. Chỉ mua/trang bị Red Tier nếu còn món chưa mở khóa (tránh đổi cần liên tục gây lỗi moveBob)
+		local needsRedTier = false
+		for _, rt in ipairs(RedTierItems) do
+			if not isUnlocked(rt.Name) then needsRedTier = true; break end
+		end
+		if needsRedTier then
+			setAutoFishState(false)
+			forceStopFishing()
+			pcall(function() events.CancelFishing:FireServer() end)
+			task.wait(0.3)
+			pcall(CheckAndEquipRedTier)
+			task.wait(0.4)
+		end
 
 		-- 3. Lộ trình câu cá thông minh tại các bãi còn thiếu cá
 		local smartIndexes = GetSmartFishingSequence()
@@ -2962,11 +2973,16 @@ task.spawn(function()
 			if locData and countMissingInLocation(locData.Name) > 0 then
 				fishedAnySpot = true
 				ScriptStates.MeleeFarming = false
+				setAutoFishState(false)
+				forceStopFishing()
+				pcall(function() events.CancelFishing:FireServer() end)
+				task.wait(0.35)
 				if LblMainStatus then
 					LblMainStatus.Text = string.format("Rebirth Loop: Câu tại %s (%d cá thiếu)", locData.Name, countMissingInLocation(locData.Name))
 				end
 				InstantTP(locData.Pos, locData.Name, locData.Bob)
 				task.wait(0.8)
+				lastFishTime = tick()
 				setAutoFishState(true)
 
 				local spotStart = tick()
@@ -2977,6 +2993,15 @@ task.spawn(function()
 						if LblMainStatus then LblMainStatus.Text = "Rebirth Loop: Xong cá tại " .. locData.Name .. " -> Đổi bãi!" end
 						break
 					end
+					-- Tự gỡ kẹt nếu 25s không có cá cắn câu (tránh lỗi moveBob / kẹt phao)
+					if not isSelling and not isPlayingBonusGame and not checkBonusActive() and (tick() - lastFishTime >= 25) then
+						setAutoFishState(false)
+						forceStopFishing()
+						pcall(function() events.CancelFishing:FireServer() end)
+						task.wait(0.6)
+						lastFishTime = tick()
+						setAutoFishState(true)
+					end
 				end
 
 				local fUI = playerGui:FindFirstChild("FishingGameUI")
@@ -2984,6 +3009,8 @@ task.spawn(function()
 					task.wait(0.4)
 				end
 				setAutoFishState(false)
+				forceStopFishing()
+				pcall(function() events.CancelFishing:FireServer() end)
 				task.wait(0.5)
 			end
 		end

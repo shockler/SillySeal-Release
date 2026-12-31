@@ -109,7 +109,7 @@ TabBar.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 TabBar.BorderSizePixel = 0
 
 local Tab1Btn = Instance.new("TextButton", TabBar)
-Tab1Btn.Size = UDim2.new(1/3, -3, 1, -4)
+Tab1Btn.Size = UDim2.new(0.25, -3, 1, -4)
 Tab1Btn.Position = UDim2.new(0, 2, 0, 2)
 Tab1Btn.Text = "CÂU CÁ"
 Tab1Btn.BackgroundColor3 = Color3.fromRGB(55, 55, 70)
@@ -119,8 +119,8 @@ Tab1Btn.TextSize = 12
 Tab1Btn.BorderSizePixel = 0
 
 local Tab2Btn = Instance.new("TextButton", TabBar)
-Tab2Btn.Size = UDim2.new(1/3, -2, 1, -4)
-Tab2Btn.Position = UDim2.new(1/3, 1, 0, 2)
+Tab2Btn.Size = UDim2.new(0.25, -2, 1, -4)
+Tab2Btn.Position = UDim2.new(0.25, 1, 0, 2)
 Tab2Btn.Text = "TIỆN ÍCH"
 Tab2Btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
 Tab2Btn.TextColor3 = Color3.fromRGB(180, 180, 180)
@@ -129,14 +129,24 @@ Tab2Btn.TextSize = 12
 Tab2Btn.BorderSizePixel = 0
 
 local Tab3Btn = Instance.new("TextButton", TabBar)
-Tab3Btn.Size = UDim2.new(1/3, -3, 1, -4)
-Tab3Btn.Position = UDim2.new(2/3, 1, 0, 2)
+Tab3Btn.Size = UDim2.new(0.25, -2, 1, -4)
+Tab3Btn.Position = UDim2.new(0.5, 1, 0, 2)
 Tab3Btn.Text = "FAVORITE"
 Tab3Btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
 Tab3Btn.TextColor3 = Color3.fromRGB(180, 180, 180)
 Tab3Btn.Font = Enum.Font.GothamBold
 Tab3Btn.TextSize = 12
 Tab3Btn.BorderSizePixel = 0
+
+local Tab4Btn = Instance.new("TextButton", TabBar)
+Tab4Btn.Size = UDim2.new(0.25, -3, 1, -4)
+Tab4Btn.Position = UDim2.new(0.75, 1, 0, 2)
+Tab4Btn.Text = "SPIN"
+Tab4Btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+Tab4Btn.TextColor3 = Color3.fromRGB(180, 180, 180)
+Tab4Btn.Font = Enum.Font.GothamBold
+Tab4Btn.TextSize = 12
+Tab4Btn.BorderSizePixel = 0
 
 local Scroll1 = Instance.new("ScrollingFrame", MainFrame)
 Scroll1.Size = UDim2.new(1, 0, 1, -72)
@@ -200,11 +210,27 @@ Tab3Frame.Position = UDim2.new(0, 0, 0, 72)
 Tab3Frame.BackgroundTransparency = 1
 Tab3Frame.Visible = false
 
+local Tab4Frame = Instance.new("ScrollingFrame", MainFrame)
+Tab4Frame.Size = UDim2.new(1, 0, 1, -72)
+Tab4Frame.Position = UDim2.new(0, 0, 0, 72)
+Tab4Frame.BackgroundTransparency = 1
+Tab4Frame.CanvasSize = UDim2.new(0, 0, 0, 360)
+Tab4Frame.ScrollBarThickness = 6
+Tab4Frame.Visible = false
+
+local UIList4 = Instance.new("UIListLayout", Tab4Frame)
+UIList4.Padding = UDim.new(0, 8)
+UIList4.HorizontalAlignment = Enum.HorizontalAlignment.Center
+UIList4.SortOrder = Enum.SortOrder.LayoutOrder
+
+local toggleGraphicsFn = nil
 local toggleUiConn = UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if gameProcessed or not isScriptAlive then return end
 	if UserInputService:GetFocusedTextBox() then return end
 	if input.KeyCode == Enum.KeyCode.H then
 		gui.Enabled = not gui.Enabled
+	elseif input.KeyCode == Enum.KeyCode.F8 then
+		if toggleGraphicsFn then toggleGraphicsFn() end
 	end
 end)
 table.insert(scriptConnections, toggleUiConn)
@@ -215,8 +241,9 @@ local function SwitchTab(tabIndex)
 	Scroll1.Visible = (tabIndex == 1)
 	Scroll2.Visible = (tabIndex == 2)
 	Tab3Frame.Visible = (tabIndex == 3)
+	Tab4Frame.Visible = (tabIndex == 4)
 
-	local tabButtons = { Tab1Btn, Tab2Btn, Tab3Btn }
+	local tabButtons = { Tab1Btn, Tab2Btn, Tab3Btn, Tab4Btn }
 	for idx, btn in ipairs(tabButtons) do
 		if idx == tabIndex then
 			btn.BackgroundColor3 = Color3.fromRGB(55, 55, 70)
@@ -231,6 +258,7 @@ end
 Tab1Btn.MouseButton1Click:Connect(function() SwitchTab(1) end)
 Tab2Btn.MouseButton1Click:Connect(function() SwitchTab(2) end)
 Tab3Btn.MouseButton1Click:Connect(function() SwitchTab(3) end)
+Tab4Btn.MouseButton1Click:Connect(function() SwitchTab(4) end)
 
 local isMinimized = false
 MinBtn.MouseButton1Click:Connect(function()
@@ -242,6 +270,7 @@ MinBtn.MouseButton1Click:Connect(function()
 		Scroll1.Visible = false
 		Scroll2.Visible = false
 		Tab3Frame.Visible = false
+		Tab4Frame.Visible = false
 	else
 		MainFrame.Size = UDim2.new(0, 560, 0, 450)
 		MinBtn.Text = "-"
@@ -318,14 +347,6 @@ BtnAutoClaim.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnAutoClaim.Font = Enum.Font.GothamBold
 BtnAutoClaim.TextSize = 12
 
-local BtnAutoRoll = Instance.new("TextButton", Scroll1Right)
-BtnAutoRoll.Size = UDim2.new(0.95, 0, 0, 38)
-BtnAutoRoll.Text = "AUTO ROLL GIANT AXE: OFF"
-BtnAutoRoll.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-BtnAutoRoll.TextColor3 = Color3.fromRGB(255, 255, 255)
-BtnAutoRoll.Font = Enum.Font.GothamBold
-BtnAutoRoll.TextSize = 12
-
 local LblHuntStatus = Instance.new("TextLabel", Scroll1Right)
 LblHuntStatus.Size = UDim2.new(0.95, 0, 0, 22)
 LblHuntStatus.BackgroundTransparency = 1
@@ -333,6 +354,35 @@ LblHuntStatus.TextColor3 = Color3.fromRGB(200, 220, 255)
 LblHuntStatus.Font = Enum.Font.Gotham
 LblHuntStatus.TextSize = 11
 LblHuntStatus.Text = "Hunt: Ready (Giant Axe)"
+
+-- ==================== TAB 4: SPIN (BOBBER & GIANT AXE) ====================
+CreateHeader("--- AUTO ROLL BOBBER (150 PS) ---", Tab4Frame)
+
+local BtnAutoBobber = Instance.new("TextButton", Tab4Frame)
+BtnAutoBobber.Size = UDim2.new(0.92, 0, 0, 40)
+BtnAutoBobber.Text = "AUTO ROLL BOBBER: OFF"
+BtnAutoBobber.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+BtnAutoBobber.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnAutoBobber.Font = Enum.Font.GothamBold
+BtnAutoBobber.TextSize = 13
+
+local LblBobberStatus = Instance.new("TextLabel", Tab4Frame)
+LblBobberStatus.Size = UDim2.new(0.92, 0, 0, 24)
+LblBobberStatus.BackgroundTransparency = 1
+LblBobberStatus.TextColor3 = Color3.fromRGB(200, 220, 255)
+LblBobberStatus.Font = Enum.Font.Gotham
+LblBobberStatus.TextSize = 12
+LblBobberStatus.Text = "Bobber: Ready (150 PS / lượt)"
+
+CreateHeader("--- AUTO ROLL GIANT AXE (HUNT) ---", Tab4Frame)
+
+local BtnAutoRoll = Instance.new("TextButton", Tab4Frame)
+BtnAutoRoll.Size = UDim2.new(0.92, 0, 0, 40)
+BtnAutoRoll.Text = "AUTO ROLL GIANT AXE: OFF"
+BtnAutoRoll.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+BtnAutoRoll.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnAutoRoll.Font = Enum.Font.GothamBold
+BtnAutoRoll.TextSize = 13
 
 CreateHeader("--- SCAN CÁ (THEO HP) ---", Scroll1Right)
 
@@ -773,6 +823,58 @@ local FishPoolMap = {
 	["Plastic Bottle"] = {"Lake", "IceBerg", "Tropical Island", "Volcano Cove", "LabWater"},
 	["Old Boot"] = {"Lake", "IceBerg", "Cave", "Tropical Island", "Volcano Cove", "LabWater", "Lab Cauldron"}
 }
+
+-- Đồng bộ 100% dữ liệu cá mới từ FishingHoles.lootTable + lootTableNightModifier của game
+pcall(function()
+	local holeAlias = {
+		["LavaPool"] = "Lava Pool",
+		["VolcanoCove"] = "Volcano Cove",
+		["TropicalIsland"] = "Tropical Island",
+		["Tropical"] = "Tropical Island",
+		["Lake"] = "Lake",
+		["LabWater"] = "LabWater",
+		["IceBerg"] = "IceBerg",
+		["Iceberg"] = "IceBerg",
+		["Cave"] = "Cave",
+		["Cauldron"] = "Lab Cauldron",
+		["LabAcid"] = "Lab Cauldron",
+		["LabCauldron"] = "Lab Cauldron",
+	}
+	local function mapHoleName(raw)
+		local s = tostring(raw)
+		if holeAlias[s] then return holeAlias[s] end
+		local norm = s:lower():gsub("%s+", "")
+		for _, loc in ipairs(Locations) do
+			local ln = loc.Name:lower():gsub("%s+", "")
+			if ln == norm or ln:find(norm, 1, true) or norm:find(ln, 1, true) then
+				return loc.Name
+			end
+		end
+		return s
+	end
+	local holesMod = ReplicatedStorage.Scripts.Fishing.FishingMaster:FindFirstChild("FishingHoles")
+	local holes = holesMod and require(holesMod)
+	if type(holes) == "table" then
+		for _, tbl in ipairs({ holes.lootTable, holes.lootTableNightModifier }) do
+			if type(tbl) == "table" then
+				for rawHole, arr in pairs(tbl) do
+					local mapped = mapHoleName(rawHole)
+					if type(arr) == "table" then
+						for i = 1, #arr, 2 do
+							local fName = arr[i]
+							if type(fName) == "string" and fName ~= "" then
+								FishPoolMap[fName] = FishPoolMap[fName] or {}
+								if not table.find(FishPoolMap[fName], mapped) then
+									table.insert(FishPoolMap[fName], mapped)
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+end)
 
 -- ==================== THUẬT TOÁN TỐI ƯU HÓA LỘ TRÌNH (SET COVER) ====================
 local function GetSmartFishingSequence()
@@ -1811,7 +1913,7 @@ end)
 
 local function toggleGraphics()
 	ScriptStates.LiteGraphics = not ScriptStates.LiteGraphics
-	BtnLite.Text = ScriptStates.LiteGraphics and "LITE GRAPHIC: ON" or "LITE GRAPHIC: OFF"
+	BtnLite.Text = ScriptStates.LiteGraphics and "LITE GRAPHIC [F8]: ON" or "LITE GRAPHIC [F8]: OFF"
 	BtnLite.BackgroundColor3 = ScriptStates.LiteGraphics and Color3.fromRGB(50, 150, 50) or Color3.fromRGB(150, 50, 50)
 
 	local character = Player.Character
@@ -1856,8 +1958,47 @@ local function toggleGraphics()
 	end
 end
 
+toggleGraphicsFn = toggleGraphics
 BtnLite.MouseButton1Click:Connect(toggleGraphics)
 toggleGraphics()
+
+-- ==================== AUTO ROLL BOBBER (TAB SPIN) ====================
+local AutoBobberEnabled = false
+local bobberRolls = 0
+BtnAutoBobber.MouseButton1Click:Connect(function()
+	AutoBobberEnabled = not AutoBobberEnabled
+	BtnAutoBobber.Text = AutoBobberEnabled and "AUTO ROLL BOBBER: ON" or "AUTO ROLL BOBBER: OFF"
+	BtnAutoBobber.BackgroundColor3 = AutoBobberEnabled and Color3.fromRGB(50, 200, 50) or Color3.fromRGB(200, 50, 50)
+	if not AutoBobberEnabled then
+		LblBobberStatus.Text = string.format("Bobber: Đã dừng (đã roll %d lượt)", bobberRolls)
+		return
+	end
+	task.spawn(function()
+		local rollRemote = events:FindFirstChild("RollUpgrade")
+		if not rollRemote then
+			LblBobberStatus.Text = "Bobber: Thiếu remote RollUpgrade!"
+			AutoBobberEnabled = false
+			BtnAutoBobber.Text = "AUTO ROLL BOBBER: OFF"
+			BtnAutoBobber.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+			return
+		end
+		while isScriptAlive and AutoBobberEnabled do
+			local ok, err = pcall(function()
+				rollRemote:FireServer(true)
+			end)
+			if not ok then
+				LblBobberStatus.Text = "Bobber lỗi: " .. tostring(err)
+				AutoBobberEnabled = false
+				BtnAutoBobber.Text = "AUTO ROLL BOBBER: OFF"
+				BtnAutoBobber.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+				break
+			end
+			bobberRolls = bobberRolls + 1
+			LblBobberStatus.Text = string.format("Bobber: Đang roll... (%d lượt)", bobberRolls)
+			task.wait(0.35)
+		end
+	end)
+end)
 
 applyBonusCollisions()
 

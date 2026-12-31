@@ -2249,34 +2249,137 @@ task.spawn(function()
 	end
 end)
 
+-- ==========================================
+-- [SMART AUTO FORAGE] NHẶT ĐỦ 100% FORAGE CÒN THIẾU -> TỰ DỪNG
+-- ==========================================
+local function getMissingForageMap()
+	local missing = {}
+	local count = 0
+	pcall(function()
+		if not (save and save.perm and type(save.perm.fishUnlocks) == "table") then return end
+		for _, item in ipairs(save.perm.fishUnlocks) do
+			if item.isLocked then
+				local fData = FishModule.getFishData(item.name)
+				if fData and fData.getType == "Forage" then
+					missing[item.name] = true
+					missing[item.name:lower()] = true
+					count = count + 1
+				end
+			end
+		end
+	end)
+	return missing, count
+end
+
+local function getObjPos(inst)
+	if not inst then return nil end
+	if inst:IsA("BasePart") then return inst.Position end
+	if inst:IsA("Model") then
+		local ok, cf = pcall(function() return inst:GetPivot() end)
+		if ok and cf then return cf.Position end
+	end
+	local p = inst:FindFirstAncestorWhichIsA("BasePart") or inst:FindFirstAncestorWhichIsA("Model")
+	if p then
+		if p:IsA("BasePart") then return p.Position end
+		local ok, cf = pcall(function() return p:GetPivot() end)
+		if ok and cf then return cf.Position end
+	end
+	return nil
+end
+
+local function matchMissingForage(inst, missingMap)
+	local cur = inst
+	for _ = 1, 4 do
+		if not cur or cur == Workspace then break end
+		if missingMap[cur.Name] or missingMap[cur.Name:lower()] then
+			return cur.Name
+		end
+		local attr = cur:GetAttribute("FishName") or cur:GetAttribute("ItemName") or cur:GetAttribute("ForageName")
+		if type(attr) == "string" and (missingMap[attr] or missingMap[attr:lower()]) then
+			return attr
+		end
+		cur = cur.Parent
+	end
+	return nil
+end
+
 task.spawn(function()
+	local sweepIdx = 1
 	while isScriptAlive do
-		task.wait(1.5)
+		task.wait(0.8)
 		if ScriptStates.AutoForage then
+			local missingMap, missingCount = getMissingForageMap()
+			if missingCount == 0 then
+				ScriptStates.AutoForage = false
+				BtnAutoForage.Text = "AUTO FORAGE: ĐỦ 100%!"
+				BtnAutoForage.BackgroundColor3 = Color3.fromRGB(0, 150, 200)
+				if LblMainStatus then LblMainStatus.Text = "Auto Forage: Đã sưu tầm đủ 100% Forage!" end
+				continue
+			end
+
+			local foundAny = false
 			pcall(function()
-				local targetFolders = {
+				local roots = {
 					Workspace:FindFirstChild("ForageSpawns"),
-					Workspace:FindFirstChild("ForageSpawnItems")
+					Workspace:FindFirstChild("ForageSpawnItems"),
+					Workspace
 				}
-				for _, folder in ipairs(targetFolders) do
-					if folder and ScriptStates.AutoForage then
-						for _, obj in ipairs(folder:GetDescendants()) do
-							if obj:IsA("ClickDetector") and obj.Name == "TakeDetector" then
-								obj.MaxActivationDistance = math.huge
-								fireclickdetector(obj)
+				local seen = {}
+				for _, root in ipairs(roots) do
+					if root and ScriptStates.AutoForage then
+						local list = (root == Workspace) and root:GetChildren() or root:GetDescendants()
+						for _, obj in ipairs(list) do
+							if not ScriptStates.AutoForage then break end
+							local cd = (obj:IsA("ClickDetector") and obj.Name == "TakeDetector") and obj
+								or (root == Workspace and obj:FindFirstChild("TakeDetector", true))
+							local pp = (not cd and obj:IsA("ProximityPrompt")) and obj or nil
+							local trigger = cd or pp
+							if trigger and not seen[trigger] then
+								seen[trigger] = true
+								local matchedName = matchMissingForage(trigger, missingMap)
+								if matchedName then
+									foundAny = true
+									local pos = getObjPos(trigger.Parent)
+									local char = Player.Character
+									local hrp = char and char:FindFirstChild("HumanoidRootPart")
+									if pos and hrp then
+										hrp.CFrame = CFrame.new(pos + Vector3.new(0, 3, 0))
+										task.wait(0.18)
+									end
+									if cd and cd:IsA("ClickDetector") then
+										cd.MaxActivationDistance = math.huge
+										if fireclickdetector then fireclickdetector(cd) end
+									elseif pp and pp:IsA("ProximityPrompt") then
+										if fireproximityprompt then fireproximityprompt(pp) end
+									end
+									if LblMainStatus then
+										LblMainStatus.Text = string.format("Auto Forage: Nhặt %s (còn %d món)", matchedName, missingCount)
+									end
+									task.wait(0.25)
+								end
 							end
 						end
 					end
 				end
-				for _, obj in ipairs(Workspace:GetChildren()) do
-					if not ScriptStates.AutoForage then break end
-					local cd = obj:FindFirstChild("TakeDetector", true)
-					if cd and cd:IsA("ClickDetector") then
-						cd.MaxActivationDistance = math.huge
-						fireclickdetector(cd)
-					end
-				end
 			end)
+
+			-- Nếu không thấy món Forage thiếu nào quanh đây -> lướt qua các bãi để stream map
+			if not foundAny and ScriptStates.AutoForage and #Locations > 0 then
+				local loc = Locations[sweepIdx]
+				sweepIdx = (sweepIdx % #Locations) + 1
+				if loc then
+					if LblMainStatus then
+						LblMainStatus.Text = string.format("Auto Forage: Quét %s (còn %d món thiếu)...", loc.Name, missingCount)
+					end
+					pcall(function() Player:RequestStreamAroundAsync(loc.Pos.Position, 2) end)
+					local char = Player.Character
+					local hrp = char and char:FindFirstChild("HumanoidRootPart")
+					if hrp then
+						hrp.CFrame = loc.Pos
+					end
+					task.wait(1.2)
+				end
+			end
 		end
 	end
 end)

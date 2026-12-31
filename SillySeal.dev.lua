@@ -2023,15 +2023,15 @@ end)
 applyBonusCollisions()
 
 task.spawn(function()
-	local fishingUI = playerGui:WaitForChild("FishingGameUI")
 	while isScriptAlive do
-		task.wait(0.25)
-		if ScriptStates.AutoFish and not fishingUI.Enabled and not isPlayingBonusGame and not checkBonusActive() then
+		task.wait(0.10)
+		local fishingUI = playerGui:FindFirstChild("FishingGameUI")
+		if ScriptStates.AutoFish and not (fishingUI and fishingUI.Enabled) and not isPlayingBonusGame and not checkBonusActive() then
 			local char = Player.Character
 			if char then
 				local ok, actionVal = pcall(SealModule.getAction, char)
 				if ok and actionVal and actionVal.Value == "Fishing" then
-					events.DoShake:FireServer()
+					pcall(function() events.DoShake:FireServer() end)
 				end
 			end
 		end
@@ -2122,6 +2122,7 @@ task.spawn(function()
 end)
 
 task.spawn(function()
+	local lastBatteryAt = 0
 	while isScriptAlive do
 		task.wait(0.025)
 		if ScriptStates.AutoFish then
@@ -2160,6 +2161,26 @@ task.spawn(function()
 							VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
 							isHoldingMouse = false
 						end
+						-- Auto Use Battery (⚡) every 0.6s when available during Reel
+						local nowClock = os.clock()
+						if nowClock - (lastBatteryAt or 0) >= 0.6 then
+							local centerer = catchBar:FindFirstChild("CatchBarCenterer")
+							local extra = centerer and centerer:FindFirstChild("ExtraFolder")
+							local batFrame = extra and extra:FindFirstChild("BatteryFrame")
+							local batBtn = batFrame and batFrame:FindFirstChild("UseBatteryButton")
+							if batFrame and batFrame.Visible and batBtn and batBtn.Visible then
+								lastBatteryAt = nowClock
+								if firesignal and batBtn:IsA("GuiButton") then
+									pcall(function() firesignal(batBtn.Activated) end)
+								else
+									pcall(function()
+										VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.F, false, game)
+										task.wait(0.02)
+										VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.F, false, game)
+									end)
+								end
+							end
+						end
 						local isJammed = reelHost:FindFirstChild("IsJammed") or reelFrame:FindFirstChild("IsJammed", true)
 						local topJamHealth = reelHost:FindFirstChild("TopJamHealth") or reelFrame:FindFirstChild("TopJamHealth", true)
 						if isJammed and isJammed.Value then
@@ -2171,7 +2192,7 @@ task.spawn(function()
 							end
 							isJammed.Value = false
 						else
-							pcall(function() reelEvent:Fire("Spin", 55) end)
+							pcall(function() reelEvent:Fire("Spin", 10000) end)
 						end
 					elseif currentAction == "Fishing" and clickPrompt then
 							local promptText = clickPrompt.Text

@@ -2122,63 +2122,58 @@ task.spawn(function()
 end)
 
 task.spawn(function()
-	local fishingUI = playerGui:WaitForChild("FishingGameUI")
-	local catchBar = fishingUI:WaitForChild("CatchBar")
-	local clickPrompt = catchBar:FindFirstChild("ClickPrompt")
-
 	while isScriptAlive do
 		task.wait(0.025)
 		if ScriptStates.AutoFish then
+			local fishingUI = playerGui:FindFirstChild("FishingGameUI")
+			local catchBar = fishingUI and fishingUI:FindFirstChild("CatchBar")
+			local clickPrompt = catchBar and catchBar:FindFirstChild("ClickPrompt")
 			local char = Player.Character
 			if char then
 				local ok, actionVal = pcall(SealModule.getAction, char)
 				local currentAction = (ok and actionVal) and actionVal.Value or ""
+				local bonusUI = getBonusGameUI()
+				local cam = Workspace.CurrentCamera
+				local vp = cam and cam.ViewportSize or Vector2.new(800, 600)
+				local cx, cy = vp.X / 2, vp.Y / 2
 
-				if currentAction == "Fishing" then
-					local bonusUI = getBonusGameUI()
-					local cam = Workspace.CurrentCamera
-					local vp = cam and cam.ViewportSize or Vector2.new(800, 600)
-					local cx, cy = vp.X / 2, vp.Y / 2
+				if isPlayingBonusGame or bonusUI then
+					if isHoldingMouse then
+						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+						isHoldingMouse = false
+					end
+					VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
+					task.wait(0.02)
+					VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+					task.wait(0.15)
+				elseif fishingUI and fishingUI.Enabled and catchBar then
+					local reelFrame = catchBar:FindFirstChild("ReelGameFrame")
+					local reelEvent = reelFrame and reelFrame:FindFirstChild("ReelEvent", true)
+					local reelHost = reelEvent and reelEvent.Parent or reelFrame
+					local reelActive = reelFrame and reelEvent
+						and (reelHost:GetAttribute("FishingActive") == true
+							or reelFrame:GetAttribute("FishingActive") == true
+							or reelFrame.Visible == true)
 
-					if isPlayingBonusGame or bonusUI then
+					if reelActive then
 						if isHoldingMouse then
 							VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
 							isHoldingMouse = false
 						end
-						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
-						task.wait(0.02)
-						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
-						task.wait(0.15)
-					elseif fishingUI.Enabled then
-						local reelFrame = catchBar:FindFirstChild("ReelGameFrame")
-						local reelEvent = reelFrame and reelFrame:FindFirstChild("ReelEvent", true)
-						local reelHost = reelEvent and reelEvent.Parent or reelFrame
-						local reelActive = reelFrame and reelEvent
-							and (reelHost:GetAttribute("FishingActive") == true
-								or reelFrame:GetAttribute("FishingActive") == true
-								or reelFrame.Visible == true)
-
-						if reelActive then
-							-- Fast/Instant Reel: fire high-degree Spin directly into ReelEvent
-							-- so FishingMinigameScript natively finishes with all hooked fish intact.
-							if isHoldingMouse then
-								VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
-								isHoldingMouse = false
+						local isJammed = reelHost:FindFirstChild("IsJammed") or reelFrame:FindFirstChild("IsJammed", true)
+						local topJamHealth = reelHost:FindFirstChild("TopJamHealth") or reelFrame:FindFirstChild("TopJamHealth", true)
+						if isJammed and isJammed.Value then
+							for _ = 1, 5 do
+								pcall(function() reelEvent:Fire("Reversal") end)
 							end
-							local isJammed = reelHost:FindFirstChild("IsJammed") or reelFrame:FindFirstChild("IsJammed", true)
-							local topJamHealth = reelHost:FindFirstChild("TopJamHealth") or reelFrame:FindFirstChild("TopJamHealth", true)
-							if isJammed and isJammed.Value then
-								for _ = 1, 5 do
-									pcall(function() reelEvent:Fire("Reversal") end)
-								end
-								if topJamHealth and topJamHealth:IsA("NumberValue") then
-									topJamHealth.Value = 0
-								end
-								isJammed.Value = false
-							else
-								pcall(function() reelEvent:Fire("Spin", 10000) end)
+							if topJamHealth and topJamHealth:IsA("NumberValue") then
+								topJamHealth.Value = 0
 							end
-						elseif clickPrompt then
+							isJammed.Value = false
+						else
+							pcall(function() reelEvent:Fire("Spin", 10000) end)
+						end
+					elseif currentAction == "Fishing" and clickPrompt then
 							local promptText = clickPrompt.Text
 
 							if string.find(promptText, "Dive") or promptText == "..." or string.find(promptText, "%.%.%.") then
@@ -2213,13 +2208,6 @@ task.spawn(function()
 							isHoldingMouse = false
 						end
 					end
-				else
-					if isHoldingMouse then
-						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
-						isHoldingMouse = false
-					end
-					task.wait(0.2)
-				end
 			end
 		else
 			if isHoldingMouse then

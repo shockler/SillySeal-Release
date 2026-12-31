@@ -1254,33 +1254,57 @@ local AllFishList = {}
 
 local function BuildAllFishCatalog()
 	local seen = {}
+	local function addFish(fishName, fallbackRarity)
+		if type(fishName) ~= "string" or fishName == "" or seen[fishName] then return end
+		local rarity = tonumber(fallbackRarity) or 1
+		pcall(function()
+			local fData = FishModule.getFishData(fishName)
+			if type(fData) == "table" and tonumber(fData.rarity) then
+				rarity = tonumber(fData.rarity)
+			elseif type(FishModule.getRarity) == "function" then
+				local r = FishModule.getRarity(fishName)
+				if tonumber(r) then rarity = tonumber(r) end
+			end
+		end)
+		seen[fishName] = rarity
+	end
+	pcall(function()
+		if type(FishModule.getAllFishData) == "function" then
+			local allData = FishModule.getAllFishData()
+			if type(allData) == "table" then
+				for k, v in pairs(allData) do
+					if type(v) == "table" then
+						addFish(type(v.name) == "string" and v.name or (type(k) == "string" and k or nil), v.rarity)
+					elseif type(k) == "string" then
+						addFish(k, 1)
+					end
+				end
+			end
+		end
+	end)
+	pcall(function()
+		if type(FishModule.getBossFish) == "function" then
+			local bosses = FishModule.getBossFish()
+			if type(bosses) == "table" then
+				for k, v in pairs(bosses) do
+					if type(v) == "string" then addFish(v, 7)
+					elseif type(v) == "table" and type(v.name) == "string" then addFish(v.name, v.rarity or 7)
+					elseif type(k) == "string" then addFish(k, 7) end
+				end
+			end
+		end
+	end)
 	pcall(function()
 		if save and save.perm and type(save.perm.fishUnlocks) == "table" then
 			for _, item in ipairs(save.perm.fishUnlocks) do
-				if type(item) == "table" and type(item.name) == "string" and not seen[item.name] then
-					local rarity = 1
-					pcall(function()
-						local fData = FishModule.getFishData(item.name)
-						if fData and tonumber(fData.rarity) then
-							rarity = tonumber(fData.rarity)
-						end
-					end)
-					seen[item.name] = rarity
+				if type(item) == "table" and type(item.name) == "string" then
+					addFish(item.name, 1)
 				end
 			end
 		end
 	end)
 	for fishName in pairs(FishPoolMap) do
-		if not seen[fishName] then
-			local rarity = 1
-			pcall(function()
-				local fData = FishModule.getFishData(fishName)
-				if fData and tonumber(fData.rarity) then
-					rarity = tonumber(fData.rarity)
-				end
-			end)
-			seen[fishName] = rarity
-		end
+		addFish(fishName, 1)
 	end
 	for fishName, rarity in pairs(seen) do
 		AllFishLookup[fishName] = rarity

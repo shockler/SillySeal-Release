@@ -2255,20 +2255,56 @@ end)
 local function getMissingForageMap()
 	local missing = {}
 	local count = 0
+	local sawAnyForage = false
+	local function addMissing(name)
+		if type(name) ~= "string" or name == "" or missing[name] then return end
+		missing[name] = true
+		missing[name:lower()] = true
+		count = count + 1
+	end
+	-- 1. Primary source: EncyclopediaUI (100% matches what the player sees in Forage tab)
 	pcall(function()
-		if not (save and save.perm and type(save.perm.fishUnlocks) == "table") then return end
-		for _, item in ipairs(save.perm.fishUnlocks) do
-			if item.isLocked then
-				local fData = FishModule.getFishData(item.name)
-				if fData and fData.getType == "Forage" then
-					missing[item.name] = true
-					missing[item.name:lower()] = true
-					count = count + 1
+		local encycUI = playerGui:FindFirstChild("EncyclopediaUI")
+		local lg = encycUI and encycUI:FindFirstChild("ListGroup", true)
+		if lg then
+			for _, d in ipairs(lg:GetDescendants()) do
+				if d:IsA("GuiButton") and string.sub(d.Name, 1, 5) == "Item_" then
+					local name = string.sub(d.Name, 6)
+					local okF, fData = pcall(FishModule.getFishData, name)
+					if okF and type(fData) == "table" and fData.getType == "Forage" then
+						sawAnyForage = true
+						local ov = d:FindFirstChild("LockedOverlay")
+						if ov and ov.Visible then
+							addMissing(name)
+						end
+					end
 				end
 			end
 		end
 	end)
-	return missing, count
+	-- 2. Fallback: save.perm tables (fishUnlocks / forageUnlocks)
+	if not sawAnyForage then
+		pcall(function()
+			if not (save and save.perm) then return end
+			for _, tblName in ipairs({"forageUnlocks", "fishUnlocks"}) do
+				local tbl = save.perm[tblName]
+				if type(tbl) == "table" then
+					for _, item in ipairs(tbl) do
+						if type(item) == "table" and type(item.name) == "string" then
+							local okF, fData = pcall(FishModule.getFishData, item.name)
+							if okF and type(fData) == "table" and fData.getType == "Forage" then
+								sawAnyForage = true
+								if item.isLocked then
+									addMissing(item.name)
+								end
+							end
+						end
+					end
+				end
+			end
+		end)
+	end
+	return missing, count, sawAnyForage
 end
 
 local function getObjPos(inst)
@@ -2308,8 +2344,8 @@ task.spawn(function()
 	while isScriptAlive do
 		task.wait(0.8)
 		if ScriptStates.AutoForage then
-			local missingMap, missingCount = getMissingForageMap()
-			if missingCount == 0 then
+			local missingMap, missingCount, sawAnyForage = getMissingForageMap()
+			if sawAnyForage and missingCount == 0 then
 				ScriptStates.AutoForage = false
 				BtnAutoForage.Text = "AUTO FORAGE: ĐỦ 100%!"
 				BtnAutoForage.BackgroundColor3 = Color3.fromRGB(0, 150, 200)

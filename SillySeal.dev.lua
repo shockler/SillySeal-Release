@@ -2762,22 +2762,44 @@ task.spawn(function()
 
 	local fishTitle = moreDetails:FindFirstChild("FishTitle")
 	local fishDesc = moreDetails:FindFirstChild("FishDesc")
+	local myFishFrame = moreDetails:FindFirstChild("MyFishFrame")
 
-	-- Build dynamic lookup from FishingHoles as fallback for new fish not in FishLocations
+	-- Build 100% live lookup from FishingHoles.lootTable + lootTableNightModifier + FishModule.getBossFish()
 	local dynamicSpots = {}
+	local bossFishSet = {}
+	local function addSpot(fName, spotName)
+		if type(fName) ~= "string" or fName == "" then return end
+		dynamicSpots[fName] = dynamicSpots[fName] or {}
+		if not table.find(dynamicSpots[fName], spotName) then
+			table.insert(dynamicSpots[fName], spotName)
+		end
+	end
+
 	pcall(function()
 		local holesMod = ReplicatedStorage.Scripts.Fishing.FishingMaster:FindFirstChild("FishingHoles")
 		local holes = holesMod and require(holesMod)
 		if type(holes) == "table" then
-			for holeName, holeData in pairs(holes) do
-				local tbl = type(holeData) == "table" and (holeData.fish or holeData.Fish or holeData.pool or holeData.Pool or holeData) or nil
-				if type(tbl) == "table" then
-					for k, v in pairs(tbl) do
-						local fName = type(v) == "string" and v or (type(k) == "string" and FishModule[k] and k or nil)
-						if fName then
-							dynamicSpots[fName] = dynamicSpots[fName] or {}
-							if not table.find(dynamicSpots[fName], tostring(holeName)) then
-								table.insert(dynamicSpots[fName], tostring(holeName))
+			if type(holes.lootTable) == "table" then
+				for holeName, arr in pairs(holes.lootTable) do
+					if type(arr) == "table" then
+						for i = 1, #arr, 2 do
+							if type(arr[i]) == "string" then
+								addSpot(arr[i], tostring(holeName))
+							end
+						end
+					end
+				end
+			end
+			if type(holes.lootTableNightModifier) == "table" then
+				for holeName, arr in pairs(holes.lootTableNightModifier) do
+					if type(arr) == "table" then
+						for i = 1, #arr, 2 do
+							local fName = arr[i]
+							if type(fName) == "string" then
+								local existing = dynamicSpots[fName]
+								if not (existing and table.find(existing, tostring(holeName))) then
+									addSpot(fName, tostring(holeName) .. " (Night)")
+								end
 							end
 						end
 					end
@@ -2786,31 +2808,84 @@ task.spawn(function()
 		end
 	end)
 
-	local function getSpotsText(fishName)
-		local fData = FishModule and FishModule[fishName]
-		local rarity = (fData and fData.rarity) and ("R" .. tostring(fData.rarity)) or ""
-		local getType = (fData and fData.getType) or ""
-		local spots = (FishLocations and FishLocations[fishName]) or dynamicSpots[fishName]
-		local spotStr
-		if type(spots) == "table" and #spots > 0 then
-			spotStr = table.concat(spots, ", ")
-		elseif getType ~= "" and getType ~= "Fishing" then
-			spotStr = getType
-		else
-			spotStr = "Chưa có dữ liệu vị trí"
+	pcall(function()
+		if FishModule and type(FishModule.getBossFish) == "function" then
+			local bosses = FishModule.getBossFish()
+			if type(bosses) == "table" then
+				for k, v in pairs(bosses) do
+					if type(v) == "string" then
+						bossFishSet[v] = true
+					elseif type(k) == "string" then
+						bossFishSet[k] = true
+					elseif type(v) == "table" and type(v.name) == "string" then
+						bossFishSet[v.name] = true
+					end
+				end
+			end
 		end
-		local header = fishName .. (rarity ~= "" and (" [" .. rarity .. "]") or "")
-		return header .. "\nSpots: " .. spotStr
+	end)
+
+	local function getFishInfo(fishName)
+		local fData
+		pcall(function()
+			if FishModule and type(FishModule.getFishData) == "function" then
+				fData = FishModule.getFishData(fishName)
+			end
+		end)
+		local rarity = nil
+		pcall(function()
+			if FishModule and type(FishModule.getRarity) == "function" then
+				rarity = FishModule.getRarity(fishName)
+			end
+		end)
+		if not rarity and type(fData) == "table" then rarity = fData.rarity end
+		return fData, rarity
+	end
+
+	local function getSpotsText(fishName)
+		local fData, rarity = getFishInfo(fishName)
+		local getType = (type(fData) == "table" and fData.getType) or ""
+		local spots = {}
+		local function push(s)
+			if s and s ~= "" and not table.find(spots, s) then
+				table.insert(spots, s)
+			end
+		end
+		if dynamicSpots[fishName] then
+			for _, s in ipairs(dynamicSpots[fishName]) do push(s) end
+		end
+		if FishLocations and FishLocations[fishName] then
+			for _, s in ipairs(FishLocations[fishName]) do push(s) end
+		end
+		if bossFishSet[fishName] or getType == "Hunting" or (type(fData) == "table" and fData.isBoss) then
+			push("Hunting")
+		end
+		if #spots == 0 then
+			if getType ~= "" and getType ~= "Fishing" then
+				push(getType)
+			else
+				push("Hunting / Event")
+			end
+		end
+		table.sort(spots)
+		local header = fishName .. (rarity and (" [R" .. tostring(rarity) .. "]") or "")
+		return header .. "\nSpots: " .. table.concat(spots, ", ")
 	end
 
 	local selectedFishName = nil
 	local function applySelectedSpots()
 		if not selectedFishName or not fishDesc then return end
-		local text = getSpotsText(selectedFishName)
 		fishDesc.TextWrapped = true
-		fishDesc.Text = text
+		fishDesc.Text = getSpotsText(selectedFishName)
 		if fishTitle and fishTitle.Text == "???" then
 			fishTitle.Text = "??? (" .. selectedFishName .. ")"
+		end
+		-- Reveal 3D fish preview inside MyFishFrame by hiding its LockedOverlay
+		if myFishFrame then
+			local detailOverlay = myFishFrame:FindFirstChild("LockedOverlay")
+			if detailOverlay then
+				detailOverlay.Visible = false
+			end
 		end
 	end
 
@@ -2820,8 +2895,8 @@ task.spawn(function()
 		if not (btn:IsA("GuiButton") and string.sub(btn.Name, 1, 5) == "Item_") then return end
 		hookedItems[btn] = true
 		local fishName = string.sub(btn.Name, 6)
-		local fData = FishModule and FishModule[fishName]
-		local isFishingItem = (not fData) or (fData.getType == "Fishing") or (FishLocations and FishLocations[fishName] ~= nil)
+		local fData = getFishInfo(fishName)
+		local isFishingItem = (not fData) or (fData.getType ~= "Forage")
 
 		local function refreshHighlight()
 			local overlay = btn:FindFirstChild("LockedOverlay")
@@ -2857,7 +2932,7 @@ task.spawn(function()
 			if not isScriptAlive then return end
 			selectedFishName = fishName
 			task.defer(applySelectedSpots)
-			task.delay(0.04, applySelectedSpots)
+			task.delay(0.05, applySelectedSpots)
 		end
 		table.insert(scriptConnections, btn.MouseButton1Click:Connect(onSelect))
 		table.insert(scriptConnections, btn.Activated:Connect(onSelect))

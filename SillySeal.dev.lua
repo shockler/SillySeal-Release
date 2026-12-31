@@ -1990,29 +1990,32 @@ task.spawn(function()
 						task.wait(0.15)
 					elseif fishingUI.Enabled then
 						local reelFrame = catchBar:FindFirstChild("ReelGameFrame")
-						local reelEvent = reelFrame and reelFrame:FindFirstChild("ReelEvent")
+						local reelEvent = reelFrame and reelFrame:FindFirstChild("ReelEvent", true)
+						local reelHost = reelEvent and reelEvent.Parent or reelFrame
 						local reelActive = reelFrame and reelEvent
-							and (reelFrame:GetAttribute("FishingActive") == true or reelFrame.Visible == true)
+							and (reelHost:GetAttribute("FishingActive") == true
+								or reelFrame:GetAttribute("FishingActive") == true
+								or reelFrame.Visible == true)
 
 						if reelActive then
-							-- New Reel minigame: fire ReelEvent directly (handles Jam Reversal + Spin)
+							-- Fast/Instant Reel: fire high-degree Spin directly into ReelEvent
+							-- so FishingMinigameScript natively finishes with all hooked fish intact.
 							if isHoldingMouse then
 								VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
 								isHoldingMouse = false
 							end
-							local isJammed = reelFrame:FindFirstChild("IsJammed")
-							local topJamHealth = reelFrame:FindFirstChild("TopJamHealth")
+							local isJammed = reelHost:FindFirstChild("IsJammed") or reelFrame:FindFirstChild("IsJammed", true)
+							local topJamHealth = reelHost:FindFirstChild("TopJamHealth") or reelFrame:FindFirstChild("TopJamHealth", true)
 							if isJammed and isJammed.Value then
-								pcall(function() reelEvent:Fire("Reversal") end)
-								if topJamHealth and topJamHealth:IsA("NumberValue") then
-									topJamHealth.Value = math.max(0, topJamHealth.Value - 5)
-									if topJamHealth.Value <= 0 then
-										isJammed.Value = false
-									end
+								for _ = 1, 5 do
+									pcall(function() reelEvent:Fire("Reversal") end)
 								end
-								task.wait(0.03)
+								if topJamHealth and topJamHealth:IsA("NumberValue") then
+									topJamHealth.Value = 0
+								end
+								isJammed.Value = false
 							else
-								pcall(function() reelEvent:Fire("Spin", 60) end)
+								pcall(function() reelEvent:Fire("Spin", 10000) end)
 							end
 						elseif clickPrompt then
 							local promptText = clickPrompt.Text

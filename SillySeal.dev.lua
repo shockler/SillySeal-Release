@@ -2077,33 +2077,7 @@ pcall(function()
 	end
 end)
 
-task.spawn(function()
-	while isScriptAlive do
-		task.wait(1)
-
-		if not ScriptStates.AutoFish then
-			repeat
-				task.wait(0.5)
-			until ScriptStates.AutoFish or not isScriptAlive
-
-			lastFishTime = tick()
-		end
-
-		if not isScriptAlive then break end
-
-		if isPlayingBonusGame or checkBonusActive() then
-			lastFishTime = tick()
-		elseif (tick() - lastFishTime) >= 90 then
-			local ok = pcall(function()
-				TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, Player)
-			end)
-			if not ok then
-				TeleportService:Teleport(game.PlaceId, Player)
-			end
-			break
-		end
-	end
-end)
+-- Auto-rejoin watchdog removed per user request (never auto-rejoin during AutoFish).
 
 task.spawn(function()
 	while isScriptAlive do

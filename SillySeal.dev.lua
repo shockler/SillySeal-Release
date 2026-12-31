@@ -1962,10 +1962,11 @@ end)
 
 task.spawn(function()
 	local fishingUI = playerGui:WaitForChild("FishingGameUI")
-	local clickPrompt = fishingUI:WaitForChild("CatchBar"):WaitForChild("ClickPrompt")
+	local catchBar = fishingUI:WaitForChild("CatchBar")
+	local clickPrompt = catchBar:FindFirstChild("ClickPrompt")
 
 	while isScriptAlive do
-		task.wait(0.02)
+		task.wait(0.025)
 		if ScriptStates.AutoFish then
 			local char = Player.Character
 			if char then
@@ -1977,7 +1978,7 @@ task.spawn(function()
 					local cam = Workspace.CurrentCamera
 					local vp = cam and cam.ViewportSize or Vector2.new(800, 600)
 					local cx, cy = vp.X / 2, vp.Y / 2
-					
+
 					if isPlayingBonusGame or bonusUI then
 						if isHoldingMouse then
 							VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
@@ -1988,33 +1989,58 @@ task.spawn(function()
 						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
 						task.wait(0.15)
 					elseif fishingUI.Enabled then
-						local promptText = clickPrompt.Text
+						local reelFrame = catchBar:FindFirstChild("ReelGameFrame")
+						local reelEvent = reelFrame and reelFrame:FindFirstChild("ReelEvent")
+						local reelActive = reelFrame and reelEvent
+							and (reelFrame:GetAttribute("FishingActive") == true or reelFrame.Visible == true)
 
-						if string.find(promptText, "Dive") or promptText == "..." or string.find(promptText, "%.%.%.") then
+						if reelActive then
+							-- New Reel minigame: fire ReelEvent directly (handles Jam Reversal + Spin)
 							if isHoldingMouse then
 								VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
 								isHoldingMouse = false
 							end
-							VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
-							task.wait(0.02)
-							VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
-							task.wait(0.06)
-							
-						elseif string.find(promptText, "Hold") or string.find(promptText, "Press") then
-							-- SPAM lệnh Hold liên tục mỗi 0.02s để VIM không bị drop tín hiệu
-							VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
-							isHoldingMouse = true
-							
-						elseif string.find(promptText, "Click") then
-							-- Chỉ nhả chuột ra 1 lần để hệ thống in-game tự xử lý
-							if isHoldingMouse then
-								VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
-								isHoldingMouse = false
+							local isJammed = reelFrame:FindFirstChild("IsJammed")
+							local topJamHealth = reelFrame:FindFirstChild("TopJamHealth")
+							if isJammed and isJammed.Value then
+								pcall(function() reelEvent:Fire("Reversal") end)
+								if topJamHealth and topJamHealth:IsA("NumberValue") then
+									topJamHealth.Value = math.max(0, topJamHealth.Value - 5)
+									if topJamHealth.Value <= 0 then
+										isJammed.Value = false
+									end
+								end
+								task.wait(0.03)
+							else
+								pcall(function() reelEvent:Fire("Spin", 60) end)
 							end
-						else
-							if isHoldingMouse then
+						elseif clickPrompt then
+							local promptText = clickPrompt.Text
+
+							if string.find(promptText, "Dive") or promptText == "..." or string.find(promptText, "%.%.%.") then
+								if isHoldingMouse then
+									VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+									isHoldingMouse = false
+								end
+								VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
+								task.wait(0.02)
 								VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
-								isHoldingMouse = false
+								task.wait(0.06)
+
+							elseif string.find(promptText, "Hold") or string.find(promptText, "Press") then
+								VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
+								isHoldingMouse = true
+
+							elseif string.find(promptText, "Click") then
+								if isHoldingMouse then
+									VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+									isHoldingMouse = false
+								end
+							else
+								if isHoldingMouse then
+									VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+									isHoldingMouse = false
+								end
 							end
 						end
 					else
@@ -2720,3 +2746,137 @@ BtnAutoRoll.MouseButton1Click:Connect(function()
 		end
 	end)
 end)
+
+-- ==========================================
+-- [ENCYCLOPEDIA UI] HIGHLIGHT CÁ CHƯA CÂU + HIỆN FISHING SPOTS
+-- ==========================================
+task.spawn(function()
+	local encycUI = playerGui:WaitForChild("EncyclopediaUI", 15)
+	if not encycUI then return end
+	local menuFrame = encycUI:WaitForChild("FishMenuFrame", 10)
+	local listFrame = menuFrame and menuFrame:WaitForChild("FishListFrame", 10)
+	local listGroup = listFrame and listFrame:WaitForChild("ListGroup", 10)
+	local detailsFrame = menuFrame and menuFrame:WaitForChild("FishDetailsFrame", 10)
+	local moreDetails = detailsFrame and detailsFrame:WaitForChild("FishMoreDetailsFrame", 10)
+	if not (listGroup and moreDetails) then return end
+
+	local fishTitle = moreDetails:FindFirstChild("FishTitle")
+	local fishDesc = moreDetails:FindFirstChild("FishDesc")
+
+	-- Build dynamic lookup from FishingHoles as fallback for new fish not in FishLocations
+	local dynamicSpots = {}
+	pcall(function()
+		local holesMod = ReplicatedStorage.Scripts.Fishing.FishingMaster:FindFirstChild("FishingHoles")
+		local holes = holesMod and require(holesMod)
+		if type(holes) == "table" then
+			for holeName, holeData in pairs(holes) do
+				local tbl = type(holeData) == "table" and (holeData.fish or holeData.Fish or holeData.pool or holeData.Pool or holeData) or nil
+				if type(tbl) == "table" then
+					for k, v in pairs(tbl) do
+						local fName = type(v) == "string" and v or (type(k) == "string" and FishModule[k] and k or nil)
+						if fName then
+							dynamicSpots[fName] = dynamicSpots[fName] or {}
+							if not table.find(dynamicSpots[fName], tostring(holeName)) then
+								table.insert(dynamicSpots[fName], tostring(holeName))
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+
+	local function getSpotsText(fishName)
+		local fData = FishModule and FishModule[fishName]
+		local rarity = (fData and fData.rarity) and ("R" .. tostring(fData.rarity)) or ""
+		local getType = (fData and fData.getType) or ""
+		local spots = (FishLocations and FishLocations[fishName]) or dynamicSpots[fishName]
+		local spotStr
+		if type(spots) == "table" and #spots > 0 then
+			spotStr = table.concat(spots, ", ")
+		elseif getType ~= "" and getType ~= "Fishing" then
+			spotStr = getType
+		else
+			spotStr = "Chưa có dữ liệu vị trí"
+		end
+		local header = fishName .. (rarity ~= "" and (" [" .. rarity .. "]") or "")
+		return header .. "\nSpots: " .. spotStr
+	end
+
+	local selectedFishName = nil
+	local function applySelectedSpots()
+		if not selectedFishName or not fishDesc then return end
+		local text = getSpotsText(selectedFishName)
+		fishDesc.TextWrapped = true
+		fishDesc.Text = text
+		if fishTitle and fishTitle.Text == "???" then
+			fishTitle.Text = "??? (" .. selectedFishName .. ")"
+		end
+	end
+
+	local hookedItems = {}
+	local function styleItemButton(btn)
+		if not btn or hookedItems[btn] then return end
+		if not (btn:IsA("GuiButton") and string.sub(btn.Name, 1, 5) == "Item_") then return end
+		hookedItems[btn] = true
+		local fishName = string.sub(btn.Name, 6)
+		local fData = FishModule and FishModule[fishName]
+		local isFishingItem = (not fData) or (fData.getType == "Fishing") or (FishLocations and FishLocations[fishName] ~= nil)
+
+		local function refreshHighlight()
+			local overlay = btn:FindFirstChild("LockedOverlay")
+			local isLocked = overlay and overlay.Visible == true
+			local stroke = btn:FindFirstChild("MetaMissingStroke")
+			if isLocked and isFishingItem then
+				if not stroke then
+					stroke = Instance.new("UIStroke")
+					stroke.Name = "MetaMissingStroke"
+					stroke.Thickness = 3.5
+					stroke.Color = Color3.fromRGB(255, 195, 25)
+					stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+					stroke.Parent = btn
+				end
+				stroke.Enabled = true
+				if overlay:IsA("GuiObject") then
+					overlay.BackgroundColor3 = Color3.fromRGB(255, 190, 40)
+				end
+			else
+				if stroke then stroke.Enabled = false end
+			end
+		end
+
+		refreshHighlight()
+		local overlay = btn:FindFirstChild("LockedOverlay")
+		if overlay then
+			table.insert(scriptConnections, overlay:GetPropertyChangedSignal("Visible"):Connect(function()
+				if isScriptAlive then refreshHighlight() end
+			end))
+		end
+
+		local function onSelect()
+			if not isScriptAlive then return end
+			selectedFishName = fishName
+			task.defer(applySelectedSpots)
+			task.delay(0.04, applySelectedSpots)
+		end
+		table.insert(scriptConnections, btn.MouseButton1Click:Connect(onSelect))
+		table.insert(scriptConnections, btn.Activated:Connect(onSelect))
+	end
+
+	for _, d in ipairs(listGroup:GetDescendants()) do
+		styleItemButton(d)
+	end
+	table.insert(scriptConnections, listGroup.DescendantAdded:Connect(function(d)
+		if isScriptAlive then
+			task.defer(function() styleItemButton(d) end)
+		end
+	end))
+	table.insert(scriptConnections, encycUI:GetPropertyChangedSignal("Enabled"):Connect(function()
+		if isScriptAlive and encycUI.Enabled then
+			for _, d in ipairs(listGroup:GetDescendants()) do
+				styleItemButton(d)
+			end
+		end
+	end))
+end)
+

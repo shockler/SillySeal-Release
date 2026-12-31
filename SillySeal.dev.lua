@@ -2171,7 +2171,7 @@ task.spawn(function()
 							end
 							isJammed.Value = false
 						else
-							pcall(function() reelEvent:Fire("Spin", 10000) end)
+							pcall(function() reelEvent:Fire("Spin", 55) end)
 						end
 					elseif currentAction == "Fishing" and clickPrompt then
 							local promptText = clickPrompt.Text

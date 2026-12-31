@@ -1413,14 +1413,10 @@ local function getBaseFishName(tool, weaponSet)
 	local rawName = tool.Name
 	if weaponSet and weaponSet[rawName] then return nil end
 
-	local okData, fData = pcall(FishModule.getFishData, rawName)
-	if okData and fData then return rawName end
 	if AllFishLookup[rawName] then return rawName end
 
 	local cleaned = rawName:gsub("%s*%b()$", ""):gsub("%s*%b[]$", ""):gsub("^%s+", ""):gsub("%s+$", "")
 	if cleaned ~= rawName and cleaned ~= "" then
-		local okClean, cData = pcall(FishModule.getFishData, cleaned)
-		if okClean and cData then return cleaned end
 		if AllFishLookup[cleaned] then return cleaned end
 	end
 

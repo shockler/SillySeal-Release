@@ -1742,6 +1742,7 @@ local function executeSellLogic(requireTeleport)
 		if wasAutoFish then
 			ScriptStates.AutoFish = false
 			forceStopFishing()
+			pcall(function() events.CancelFishing:FireServer() end)
 			if isHoldingMouse then
 				VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
 				isHoldingMouse = false
@@ -1789,6 +1790,19 @@ local function executeSellLogic(requireTeleport)
 				liveRoot.CFrame = returnCF
 			end
 			task.wait(wasMelee and 0.9 or 0.4)
+		end
+
+		-- Khi Auto Farm & Rebirth đang bật: kiểm tra mua/trang bị Red Tier trước khi câu tiếp
+		if isScriptAlive and ScriptStates.AutoFarmRebirth then
+			local needsRed = false
+			for _, rt in ipairs(RedTierItems) do
+				if not isUnlocked(rt.Name) then needsRed = true; break end
+			end
+			if needsRed then
+				if LblMainStatus then LblMainStatus.Text = "Đang kiểm tra mua đồ Red Tier..." end
+				pcall(CheckAndEquipRedTier)
+				task.wait(0.35)
+			end
 		end
 
 		if isScriptAlive then
@@ -2872,6 +2886,7 @@ end
 
 local function setAutoFarmRebirthState(enable)
 	AutoFarmRebirthEnabled = enable
+	ScriptStates.AutoFarmRebirth = enable
 	BtnAutoFarmRebirth.Text = enable and "AUTO FARM & REBIRTH: ON" or "AUTO FARM & REBIRTH: OFF"
 	BtnAutoFarmRebirth.BackgroundColor3 = enable and Color3.fromRGB(50, 200, 120) or Color3.fromRGB(160, 60, 180)
 	if enable then
@@ -2881,9 +2896,29 @@ local function setAutoFarmRebirthState(enable)
 			AutoTpBtn.Text = "AUTO TP: OFF"
 			AutoTpBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 		end
+		-- Tự tắt 2 tính năng cũ (Auto Mua Red Tier & Auto Rebirth 20k) để tránh xung đột
+		ScriptStates.AutoBuyR7 = false
+		if BtnAutoR7 then
+			BtnAutoR7.Text = "AUTO MUA RED TIER (5K PS): OFF"
+			BtnAutoR7.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+		end
+		ScriptStates.AutoRebirth20k = false
+		if BtnAutoRebirth then
+			BtnAutoRebirth.Text = "AUTO REBIRTH (+20K PSCALES): OFF"
+			BtnAutoRebirth.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+		end
+		-- Tự bật Disable Bonus Game
+		if not ScriptStates.BonusGameDisabled then
+			ScriptStates.BonusGameDisabled = true
+			if BtnBonus then
+				BtnBonus.Text = "DISABLE BONUS GAME: ON"
+				BtnBonus.BackgroundColor3 = Color3.fromRGB(100, 255, 100)
+			end
+			SealModule.getHasBonusCatch = function(...) return { Value = false } end
+		end
 		-- Tự bật AutoSell TP (60/60) để không bao giờ bị kẹt full túi
-		if not ScriptStates.AutoSellTeleport then
-			ScriptStates.AutoSellTeleport = true
+		if not ScriptStates.AutoSellTP then
+			ScriptStates.AutoSellTP = true
 			if RefreshAutoSellButtonText then RefreshAutoSellButtonText() end
 		end
 		if LblMainStatus then LblMainStatus.Text = "Auto Farm & Rebirth: Đang khởi động..." end

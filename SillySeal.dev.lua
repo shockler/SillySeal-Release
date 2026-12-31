@@ -300,6 +300,14 @@ BtnAutoFish.TextColor3 = Color3.fromRGB(255, 255, 255)
 BtnAutoFish.Font = Enum.Font.GothamBold
 BtnAutoFish.TextSize = 13
 
+local BtnAutoFarmRebirth = Instance.new("TextButton", Scroll1Left)
+BtnAutoFarmRebirth.Size = UDim2.new(0.95, 0, 0, 38)
+BtnAutoFarmRebirth.Text = "AUTO FARM & REBIRTH: OFF"
+BtnAutoFarmRebirth.BackgroundColor3 = Color3.fromRGB(160, 60, 180)
+BtnAutoFarmRebirth.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnAutoFarmRebirth.Font = Enum.Font.GothamBold
+BtnAutoFarmRebirth.TextSize = 12
+
 local BtnCheckFish = Instance.new("TextButton", Scroll1Left)
 BtnCheckFish.Size = UDim2.new(0.95, 0, 0, 38)
 BtnCheckFish.Text = "CHECK CA THIEU (F9 CONSOLE)"
@@ -1773,13 +1781,14 @@ local function executeSellLogic(requireTeleport)
 
 		if requireTeleport and isScriptAlive then
 			task.wait(0.4)
-			pcall(function() Player:RequestStreamAroundAsync(oldPos.Position, 2) end)
+			local returnCF = wasMelee and CFrame.new(498.747375, 130.0, 89.1890793) or oldPos
+			pcall(function() Player:RequestStreamAroundAsync(returnCF.Position, 2) end)
 			local liveChar = Player.Character
 			local liveRoot = liveChar and liveChar:FindFirstChild("HumanoidRootPart")
 			if liveRoot then
-				liveRoot.CFrame = oldPos
+				liveRoot.CFrame = returnCF
 			end
-			task.wait(0.4)
+			task.wait(wasMelee and 0.9 or 0.4)
 		end
 
 		if isScriptAlive then
@@ -2681,6 +2690,193 @@ task.spawn(function()
 					end
 				end
 			end
+		end
+	end
+end)
+
+-- ==========================================
+-- [MODE 1] AUTO FARM & REBIRTH (FULL LOOP)
+-- ==========================================
+local WATER_ANCHOR_CFRAME = CFrame.new(498.747375, 130.0, 89.1890793)
+local AutoFarmRebirthEnabled = false
+
+local function canRebirthNow()
+	local ok, res = pcall(function()
+		return RodUpgradeModule and type(RodUpgradeModule.canRebirth) == "function" and RodUpgradeModule.canRebirth(Player) == true
+	end)
+	return ok and res == true
+end
+
+local function countMissingInLocation(locName)
+	local count = 0
+	pcall(function()
+		if not (save and save.perm and type(save.perm.fishUnlocks) == "table") then return end
+		for _, item in ipairs(save.perm.fishUnlocks) do
+			if item.isLocked then
+				local fData = FishModule.getFishData(item.name)
+				if fData and fData.getType == "Fishing" and (tonumber(fData.rarity) or 1) <= 6 then
+					local pools = FishPoolMap[item.name]
+					if pools then
+						for _, pName in ipairs(pools) do
+							if string.find(locName, pName, 1, true) or string.find(pName, locName, 1, true) then
+								count = count + 1
+								break
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+	return count
+end
+
+local function countMissingHuntFish()
+	local count = 0
+	pcall(function()
+		if not (save and save.perm and type(save.perm.fishUnlocks) == "table") then return end
+		for _, item in ipairs(save.perm.fishUnlocks) do
+			if item.isLocked then
+				local fData = FishModule.getFishData(item.name)
+				if fData and (fData.getType == "Hunting" or fData.isBoss) then
+					count = count + 1
+				end
+			end
+		end
+	end)
+	return count
+end
+
+local function enterSafeWater()
+	setAutoFishState(false)
+	forceStopFishing()
+	task.wait(0.3)
+	pcall(function() Player:RequestStreamAroundAsync(WATER_ANCHOR_CFRAME.Position, 2) end)
+	local c = Player.Character
+	local r = c and c:FindFirstChild("HumanoidRootPart")
+	if r then
+		r.CFrame = WATER_ANCHOR_CFRAME
+	end
+	task.wait(1.0) -- chờ vào trạng thái bơi hoàn toàn trước khi bật Melee Farm
+end
+
+local function setAutoFarmRebirthState(enable)
+	AutoFarmRebirthEnabled = enable
+	BtnAutoFarmRebirth.Text = enable and "AUTO FARM & REBIRTH: ON" or "AUTO FARM & REBIRTH: OFF"
+	BtnAutoFarmRebirth.BackgroundColor3 = enable and Color3.fromRGB(50, 200, 120) or Color3.fromRGB(160, 60, 180)
+	if enable then
+		-- Tắt Auto TP rời để tránh đụng quyền điều khiển
+		if ScriptStates.AutoTPRunning then
+			ScriptStates.AutoTPRunning = false
+			AutoTpBtn.Text = "AUTO TP: OFF"
+			AutoTpBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+		end
+		-- Tự bật AutoSell TP (60/60) để không bao giờ bị kẹt full túi
+		if not ScriptStates.AutoSellTeleport then
+			ScriptStates.AutoSellTeleport = true
+			if RefreshAutoSellButtonText then RefreshAutoSellButtonText() end
+		end
+		if LblMainStatus then LblMainStatus.Text = "Auto Farm & Rebirth: Đang khởi động..." end
+	else
+		setAutoFishState(false)
+		ScriptStates.MeleeFarming = false
+		if BtnMeleeFarm then
+			BtnMeleeFarm.Text = "MELEE FARM [M]: OFF"
+			BtnMeleeFarm.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+		end
+		if LblMainStatus then LblMainStatus.Text = "Auto Farm & Rebirth: Đã tắt" end
+	end
+end
+
+BtnAutoFarmRebirth.MouseButton1Click:Connect(function()
+	setAutoFarmRebirthState(not AutoFarmRebirthEnabled)
+end)
+
+task.spawn(function()
+	while isScriptAlive do
+		task.wait(1)
+		if not AutoFarmRebirthEnabled then continue end
+
+		-- 1. Kiểm tra đủ điều kiện Rebirth chưa -> Rebirth ngay & mua lại đồ
+		if canRebirthNow() then
+			setAutoFishState(false)
+			ScriptStates.MeleeFarming = false
+			forceStopFishing()
+			if LblMainStatus then LblMainStatus.Text = "Auto Rebirth: Đủ điều kiện -> Đang Rebirth!" end
+			pcall(RunRebirthSequence)
+			pcall(CheckAndEquipRedTier)
+			task.wait(2.5)
+			continue
+		end
+
+		-- 2. Tự nâng cấp đồ / Charm nếu đủ PScales
+		pcall(CheckAndEquipRedTier)
+
+		-- 3. Lộ trình câu cá thông minh tại các bãi còn thiếu cá
+		local smartIndexes = GetSmartFishingSequence()
+		local fishedAnySpot = false
+		for _, locIdx in ipairs(smartIndexes) do
+			if not (isScriptAlive and AutoFarmRebirthEnabled) then break end
+			if canRebirthNow() then break end
+
+			local locData = Locations[locIdx]
+			if locData and countMissingInLocation(locData.Name) > 0 then
+				fishedAnySpot = true
+				ScriptStates.MeleeFarming = false
+				if LblMainStatus then
+					LblMainStatus.Text = string.format("Rebirth Loop: Câu tại %s (%d cá thiếu)", locData.Name, countMissingInLocation(locData.Name))
+				end
+				InstantTP(locData.Pos, locData.Name, locData.Bob)
+				task.wait(0.8)
+				setAutoFishState(true)
+
+				local spotStart = tick()
+				while isScriptAlive and AutoFarmRebirthEnabled and (tick() - spotStart < 480) do
+					task.wait(3)
+					if canRebirthNow() then break end
+					if countMissingInLocation(locData.Name) == 0 then
+						if LblMainStatus then LblMainStatus.Text = "Rebirth Loop: Xong cá tại " .. locData.Name .. " -> Đổi bãi!" end
+						break
+					end
+				end
+
+				local fUI = playerGui:FindFirstChild("FishingGameUI")
+				while isScriptAlive and AutoFarmRebirthEnabled and ((fUI and fUI.Enabled) or isPlayingBonusGame or getBonusGameUI()) do
+					task.wait(0.4)
+				end
+				setAutoFishState(false)
+				task.wait(0.5)
+			end
+		end
+
+		if not (isScriptAlive and AutoFarmRebirthEnabled) then continue end
+		if canRebirthNow() then continue end
+
+		-- 4. Nếu vẫn chưa đủ Rebirth và còn cá Hunt -> xuống nước an toàn rồi bật Melee Farm
+		if countMissingHuntFish() > 0 or not fishedAnySpot then
+			if LblMainStatus then LblMainStatus.Text = "Rebirth Loop: Xuống nước an toàn -> Hunt cá..." end
+			enterSafeWater()
+			if not (isScriptAlive and AutoFarmRebirthEnabled) then continue end
+
+			ScriptStates.MeleeFarming = true
+			if BtnMeleeFarm then
+				BtnMeleeFarm.Text = "MELEE FARM [M]: ON"
+				BtnMeleeFarm.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+			end
+
+			local huntStart = tick()
+			while isScriptAlive and AutoFarmRebirthEnabled and (tick() - huntStart < 180) do
+				task.wait(3)
+				if canRebirthNow() then break end
+				if countMissingHuntFish() == 0 and fishedAnySpot then break end
+			end
+
+			ScriptStates.MeleeFarming = false
+			if BtnMeleeFarm then
+				BtnMeleeFarm.Text = "MELEE FARM [M]: OFF"
+				BtnMeleeFarm.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+			end
+			task.wait(0.5)
 		end
 	end
 end)

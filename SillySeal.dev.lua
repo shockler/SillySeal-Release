@@ -2340,11 +2340,10 @@ local function matchMissingForage(inst, missingMap)
 end
 
 task.spawn(function()
-	local sweepIdx = 1
 	while isScriptAlive do
-		task.wait(0.8)
+		task.wait(1.0)
 		if ScriptStates.AutoForage then
-			local missingMap, missingCount, sawAnyForage = getMissingForageMap()
+			local _, missingCount, sawAnyForage = getMissingForageMap()
 			if sawAnyForage and missingCount == 0 then
 				ScriptStates.AutoForage = false
 				BtnAutoForage.Text = "AUTO FORAGE: ĐỦ 100%!"
@@ -2353,68 +2352,40 @@ task.spawn(function()
 				continue
 			end
 
-			local foundAny = false
+			local clicked = 0
 			pcall(function()
 				local roots = {
 					Workspace:FindFirstChild("ForageSpawns"),
-					Workspace:FindFirstChild("ForageSpawnItems"),
-					Workspace
+					Workspace:FindFirstChild("ForageSpawnItems")
 				}
-				local seen = {}
 				for _, root in ipairs(roots) do
 					if root and ScriptStates.AutoForage then
-						local list = (root == Workspace) and root:GetChildren() or root:GetDescendants()
-						for _, obj in ipairs(list) do
+						for _, obj in ipairs(root:GetDescendants()) do
 							if not ScriptStates.AutoForage then break end
-							local cd = (obj:IsA("ClickDetector") and obj.Name == "TakeDetector") and obj
-								or (root == Workspace and obj:FindFirstChild("TakeDetector", true))
-							local pp = (not cd and obj:IsA("ProximityPrompt")) and obj or nil
-							local trigger = cd or pp
-							if trigger and not seen[trigger] then
-								seen[trigger] = true
-								local matchedName = matchMissingForage(trigger, missingMap)
-								if matchedName then
-									foundAny = true
-									local pos = getObjPos(trigger.Parent)
-									local char = Player.Character
-									local hrp = char and char:FindFirstChild("HumanoidRootPart")
-									if pos and hrp then
-										hrp.CFrame = CFrame.new(pos + Vector3.new(0, 3, 0))
-										task.wait(0.18)
-									end
-									if cd and cd:IsA("ClickDetector") then
-										cd.MaxActivationDistance = math.huge
-										if fireclickdetector then fireclickdetector(cd) end
-									elseif pp and pp:IsA("ProximityPrompt") then
-										if fireproximityprompt then fireproximityprompt(pp) end
-									end
-									if LblMainStatus then
-										LblMainStatus.Text = string.format("Auto Forage: Nhặt %s (còn %d món)", matchedName, missingCount)
-									end
-									task.wait(0.25)
+							if obj:IsA("ClickDetector") and obj.Name == "TakeDetector" then
+								obj.MaxActivationDistance = math.huge
+								if fireclickdetector then
+									fireclickdetector(obj)
+									clicked = clicked + 1
 								end
 							end
 						end
 					end
 				end
-			end)
-
-			-- Nếu không thấy món Forage thiếu nào quanh đây -> lướt qua các bãi để stream map
-			if not foundAny and ScriptStates.AutoForage and #Locations > 0 then
-				local loc = Locations[sweepIdx]
-				sweepIdx = (sweepIdx % #Locations) + 1
-				if loc then
-					if LblMainStatus then
-						LblMainStatus.Text = string.format("Auto Forage: Quét %s (còn %d món thiếu)...", loc.Name, missingCount)
+				for _, obj in ipairs(Workspace:GetChildren()) do
+					if not ScriptStates.AutoForage then break end
+					local cd = obj:FindFirstChild("TakeDetector", true)
+					if cd and cd:IsA("ClickDetector") then
+						cd.MaxActivationDistance = math.huge
+						if fireclickdetector then
+							fireclickdetector(cd)
+							clicked = clicked + 1
+						end
 					end
-					pcall(function() Player:RequestStreamAroundAsync(loc.Pos.Position, 2) end)
-					local char = Player.Character
-					local hrp = char and char:FindFirstChild("HumanoidRootPart")
-					if hrp then
-						hrp.CFrame = loc.Pos
-					end
-					task.wait(1.2)
 				end
+			end)
+			if LblMainStatus and ScriptStates.AutoForage then
+				LblMainStatus.Text = string.format("Auto Forage: Hút %d điểm | Còn thiếu %d món", clicked, missingCount)
 			end
 		end
 	end

@@ -1089,6 +1089,14 @@ end
 
 local function forceStopFishing()
 	pcall(function()
+		local stopEv = events and events:FindFirstChild("StopFishing")
+		if stopEv and stopEv:IsA("BindableEvent") then
+			stopEv:Fire()
+		end
+		local forceEndEv = events and events:FindFirstChild("ForceEndFishing")
+		if forceEndEv and forceEndEv:IsA("BindableEvent") then
+			forceEndEv:Fire()
+		end
 		local pGui = Player:FindFirstChild("PlayerGui")
 		local closeBtn = pGui and pGui:FindFirstChild("StopFishingUI")
 			and pGui.StopFishingUI:FindFirstChild("FishButtonsFrame")
@@ -1742,7 +1750,6 @@ local function executeSellLogic(requireTeleport)
 		if wasAutoFish then
 			ScriptStates.AutoFish = false
 			forceStopFishing()
-			pcall(function() events.CancelFishing:FireServer() end)
 			if isHoldingMouse then
 				VirtualInputManager:SendMouseButtonEvent(0, 0, 0, false, game, 0)
 				isHoldingMouse = false
@@ -2962,7 +2969,6 @@ task.spawn(function()
 		if needsRedTier then
 			setAutoFishState(false)
 			forceStopFishing()
-			pcall(function() events.CancelFishing:FireServer() end)
 			task.wait(0.3)
 			pcall(CheckAndEquipRedTier)
 			task.wait(0.4)
@@ -2981,7 +2987,6 @@ task.spawn(function()
 				ScriptStates.MeleeFarming = false
 				setAutoFishState(false)
 				forceStopFishing()
-				pcall(function() events.CancelFishing:FireServer() end)
 				task.wait(0.35)
 				if LblMainStatus then
 					LblMainStatus.Text = string.format("Rebirth Loop: Câu tại %s (%d cá thiếu)", locData.Name, countMissingInLocation(locData.Name))
@@ -3003,7 +3008,6 @@ task.spawn(function()
 					if not isSelling and not isPlayingBonusGame and not checkBonusActive() and (tick() - lastFishTime >= 25) then
 						setAutoFishState(false)
 						forceStopFishing()
-						pcall(function() events.CancelFishing:FireServer() end)
 						task.wait(0.6)
 						lastFishTime = tick()
 						setAutoFishState(true)
@@ -3016,7 +3020,6 @@ task.spawn(function()
 				end
 				setAutoFishState(false)
 				forceStopFishing()
-				pcall(function() events.CancelFishing:FireServer() end)
 				task.wait(0.5)
 			end
 		end

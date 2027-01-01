@@ -2830,8 +2830,10 @@ end)
 -- ==========================================
 local WATER_ANCHOR_CFRAME = CFrame.new(498.747375, 130.0, 89.1890793)
 local AutoFarmRebirthEnabled = false
+local rebirthRetryAfter = 0
 
 local function canRebirthNow()
+	if tick() < rebirthRetryAfter then return false end
 	local ok, res = pcall(function()
 		return RodUpgradeModule and type(RodUpgradeModule.canRebirth) == "function" and RodUpgradeModule.canRebirth(Player) == true
 	end)
@@ -2944,21 +2946,46 @@ BtnAutoFarmRebirth.MouseButton1Click:Connect(function()
 	setAutoFarmRebirthState(not AutoFarmRebirthEnabled)
 end)
 
+local function getRebirthLevel()
+	local lv = 0
+	pcall(function()
+		local pm = require(ReplicatedStorage.Scripts.Players.PlayerModule)
+		local v = pm and pm.getRebirthVal and pm.getRebirthVal(Player)
+		if v then lv = tonumber(v.Value) or 0 end
+	end)
+	return lv
+end
+
 task.spawn(function()
 	while isScriptAlive do
 		task.wait(1)
 		if not AutoFarmRebirthEnabled then continue end
 
-		-- 1. Kiểm tra đủ điều kiện Rebirth chưa -> Rebirth ngay & mua lại đồ
-		if canRebirthNow() then
+		-- 1. Kiểm tra đủ điều kiện Rebirth chưa (có chống lỗi nút vàng ảo của game)
+		if tick() >= rebirthRetryAfter and canRebirthNow() then
+			local beforeLv = getRebirthLevel()
 			setAutoFishState(false)
 			ScriptStates.MeleeFarming = false
 			forceStopFishing()
-			if LblMainStatus then LblMainStatus.Text = "Auto Rebirth: Đủ điều kiện -> Đang Rebirth!" end
+			if LblMainStatus then LblMainStatus.Text = "Auto Rebirth: Đang thử Rebirth..." end
 			pcall(RunRebirthSequence)
-			pcall(CheckAndEquipRedTier)
 			task.wait(2.5)
-			continue
+			local afterLv = getRebirthLevel()
+			if afterLv > beforeLv then
+				rebirthRetryAfter = 0
+				pcall(CheckAndEquipRedTier)
+				if LblMainStatus then
+					LblMainStatus.Text = string.format("Auto Rebirth: Thành công (Lv %d -> %d)!", beforeLv, afterLv)
+				end
+				task.wait(1.5)
+				continue
+			else
+				-- Server từ chối (lỗi nút vàng ảo của game do còn thiếu cá) -> tạm nghỉ 90s, tiếp tục farm!
+				rebirthRetryAfter = tick() + 90
+				if LblMainStatus then
+					LblMainStatus.Text = "Rebirth bị từ chối (nút vàng ảo) -> Farm thêm 90s!"
+				end
+			end
 		end
 
 		-- 2. Chỉ mua/trang bị Red Tier nếu còn món chưa mở khóa (tránh đổi cần liên tục gây lỗi moveBob)

@@ -2867,11 +2867,24 @@ end
 local function countMissingHuntFish()
 	local count = 0
 	pcall(function()
+		local bossSet = {}
+		if FishModule and type(FishModule.getBossFish) == "function" then
+			local bosses = FishModule.getBossFish()
+			if type(bosses) == "table" then
+				for k, v in pairs(bosses) do
+					if type(v) == "string" then bossSet[v] = true
+					elseif type(v) == "table" and type(v.name) == "string" then bossSet[v.name] = true
+					elseif type(k) == "string" then bossSet[k] = true end
+				end
+			end
+		end
 		if not (save and save.perm and type(save.perm.fishUnlocks) == "table") then return end
 		for _, item in ipairs(save.perm.fishUnlocks) do
 			if item.isLocked then
 				local fData = FishModule.getFishData(item.name)
-				if fData and (fData.getType == "Hunting" or fData.isBoss) then
+				local gType = type(fData) == "table" and fData.getType or ""
+				if bossSet[item.name] or gType == "Hunting" or (type(fData) == "table" and fData.isBoss)
+					or (gType ~= "Forage" and not FishPoolMap[item.name]) then
 					count = count + 1
 				end
 			end
@@ -3054,17 +3067,19 @@ task.spawn(function()
 		if not (isScriptAlive and AutoFarmRebirthEnabled) then continue end
 		if canRebirthNow() then continue end
 
-		-- 4. Nếu vẫn chưa đủ Rebirth và còn cá Hunt -> xuống nước an toàn rồi bật Melee Farm
+		-- 4. Nếu vẫn chưa đủ Rebirth và còn cá Hunt -> xuống nước an toàn rồi chạy StartMeleeFarmSequence (TP săn cá dưới nước)
 		if countMissingHuntFish() > 0 or not fishedAnySpot then
-			if LblMainStatus then LblMainStatus.Text = "Rebirth Loop: Xuống nước an toàn -> Hunt cá..." end
+			if LblMainStatus then LblMainStatus.Text = "Rebirth Loop: Xuống nước an toàn -> Hunt cá dưới biển..." end
 			enterSafeWater()
 			if not (isScriptAlive and AutoFarmRebirthEnabled) then continue end
 
-			ScriptStates.MeleeFarming = true
 			if BtnMeleeFarm then
 				BtnMeleeFarm.Text = "MELEE FARM [M]: ON"
 				BtnMeleeFarm.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
 			end
+			task.spawn(function()
+				pcall(StartMeleeFarmSequence)
+			end)
 
 			local huntStart = tick()
 			while isScriptAlive and AutoFarmRebirthEnabled and (tick() - huntStart < 180) do
@@ -3078,7 +3093,7 @@ task.spawn(function()
 				BtnMeleeFarm.Text = "MELEE FARM [M]: OFF"
 				BtnMeleeFarm.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
 			end
-			task.wait(0.5)
+			task.wait(0.8)
 		end
 	end
 end)
